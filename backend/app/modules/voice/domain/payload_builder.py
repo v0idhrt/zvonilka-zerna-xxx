@@ -151,6 +151,9 @@ def build_elevenlabs_agent_payload(
         filter_preset=filter_preset,
         room_reverb=room_reverb,
     )
+    if campaign.delivery.provider == "asterisk_mobile":
+        # Calibrated speech gain for the Galaxy HFP path, before mixing the office bed.
+        tts_cfg["gain_db"] = 9
     return {
         "name": campaign.name,
         "conversation_config": {

@@ -1,3 +1,5 @@
+import { MobileLine, isMobile, mobileId } from "@/features/MobileLine";
+import { Actions } from "./Launch";
 import { Integrations } from "@/features/Integrations";
 import { DisclosureSummary } from "@/components/ui/disclosure";
 import { MetricCard } from "@/components/shared/Metrics";
@@ -34,7 +36,7 @@ function Profiles() {
         Добавить подключение
       </B>
       <div className="cards">
-        {d.telephony.map((t) => (
+        {d.telephony.filter(t => t.id !== mobileId).map((t) => (
           <article key={t.id}>
             <h2>{t.provider}</h2>
             <p>
@@ -127,6 +129,9 @@ export function Telephony() {
   const [edit, select] = useState(""),
     [due, time] = useState(""),
     item = queue.find((q) => q.id === edit);
+  const mobileCampaigns = d.campaigns.filter(r => (!id || r.id === id) && r.activeVersion && isMobile(config(d, r)));
+  const [phoneReady, setPhoneReady] = useState(false);
+  const mobileItem = item && mobileCampaigns.some(r => r.id === item.campaign);
   const [kind, pick] = useState("");
   function conflict(campaign: string, value: string) {
     const c = config(d, get(d.campaigns, campaign));
@@ -169,10 +174,10 @@ export function Telephony() {
           <MetricCard label="Перезвоны" value={callbacks.length} icon={PhoneForwarded} />
           <MetricCard
             label="Доступные линии"
-            value={Math.max(
+            value={id && mobileCampaigns.length ? Number(phoneReady) : Math.max(
               0,
-              d.telephony.reduce((n, t) => n + (t.status === "Подключён" ? +t.lines : 0), 0) -
-                d.calls.filter((x) => x.live).length,
+              Number(phoneReady) + d.telephony.reduce((n, t) => n + (t.status === "Подключён" ? +t.lines : 0), 0) -
+                d.calls.filter((x) => x.live && !isMobile(config(d, get(d.campaigns, x.campaign)))).length,
             )}
             icon={RadioTower}
           />
@@ -183,6 +188,18 @@ export function Telephony() {
         value={tab}
         on={set}
       />
+      {(tab === 3 || (tab < 2 && mobileCampaigns.length > 0)) && (
+        <MobileLine onReady={setPhoneReady} />
+      )}
+      {tab < 2 && mobileCampaigns.map(r => (
+        <article className="line" key={r.id}>
+          <div>
+            <Link className="ref" to={"/campaigns/" + r.id}>{r.name}</Link>
+            <p>{r.status} · Осталось в очереди — {queue.filter(q => q.campaign === r.id).length}</p>
+          </div>
+          <Actions r={r} />
+        </article>
+      ))}
       {tab === 3 ? (
         <>
           <Integrations />
@@ -316,6 +333,13 @@ export function Telephony() {
         >
           <Ref k="campaigns" id={item.campaign} />
           <p>{statusLabel(item.reason)}</p>
+          {mobileItem ? (
+            <>
+              <p>{item.type} · Попытка {item.attempt} · {fmt(item.due)}</p>
+              <p>Телефон набирает по одному номеру в рабочее время кампании.</p>
+              <Actions r={get(d.campaigns, item.campaign)} />
+            </>
+          ) : <>
           {conflict(item.campaign, due) && (
             <p role="alert" className="err">
               {conflict(item.campaign, due)}. Согласуйте другое время с клиентом.
@@ -381,6 +405,7 @@ export function Telephony() {
           >
             Отменить звонок
           </Secondary>
+          </>}
         </Panel>
       )}
     </>

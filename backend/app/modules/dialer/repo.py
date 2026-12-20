@@ -31,6 +31,24 @@ class DialerRepository:
             self._store.write_raw(_DIALER_STATE_FILE, states)
             return dict(state)
 
+    def update_state(
+        self,
+        campaign_id: str,
+        updates: dict[str, Any] | None = None,
+        *,
+        increments: dict[str, int] | None = None,
+    ) -> dict[str, Any]:
+        with self._store.lock:
+            states = self._read_all()
+            current = dict(states.get(campaign_id, DEFAULT_CAMPAIGN_DIALER_STATE))
+            if updates:
+                current.update(updates)
+            for key, delta in (increments or {}).items():
+                current[key] = int(current.get(key, 0)) + int(delta)
+            states[campaign_id] = current
+            self._store.write_raw(_DIALER_STATE_FILE, states)
+            return dict(current)
+
     def delete_state(self, campaign_id: str) -> bool:
         with self._store.lock:
             states = self._read_all()

@@ -553,7 +553,8 @@ function connectAri() {
       url.protocol = "wss:";
     }
     url.searchParams.set("app", config.stasisApp);
-    url.searchParams.set("subscribeAll", "false");
+    // Outbound channels that never answer never enter Stasis.
+    url.searchParams.set("subscribeAll", process.env.ZVONILKA_MOBILE === "1" ? "true" : "false");
     if (config.ariUsername || config.ariPassword) {
       url.searchParams.set("api_key", `${config.ariUsername}:${config.ariPassword}`);
     }
@@ -1683,6 +1684,17 @@ async function hangupChannel(session, reason = "normal") {
   }
 }
 
+function unansweredMobileEvent(event) {
+  const channel = event.channel || {};
+  const prefix = "ast-mobile-";
+  if (!channel.id?.startsWith(prefix) || !channel.name?.startsWith("Mobile/galaxy-")) return null;
+  const attempt = channel.id.slice(prefix.length);
+  if (!attempt) return null;
+  return {
+    attempt, type: mapIsdnCauseToEvent(Number(event.cause), false),
+  };
+}
+
 async function handleChannelDestroyed(event) {
   const channel = event.channel || {};
   const channelId = channel.id ? String(channel.id) : "";
@@ -1691,6 +1703,11 @@ async function handleChannelDestroyed(event) {
   }
   const session = sessions.get(channelId);
   if (!session) {
+    const early = unansweredMobileEvent(event);
+    if (early && process.env.ZVONILKA_MOBILE === "1") {
+      const pending = createSession(channel, [early.attempt]);
+      await sendCallEvent(pending, early.type, { cause: event.cause });
+    }
     return;
   }
   const rawCause = event.cause;
@@ -1897,6 +1914,7 @@ module.exports = {
   buildDynamicVariables,
   conversationInit,
   mapIsdnCauseToEvent,
+  unansweredMobileEvent,
   ulawToPcm16,
   pcm16ToUlaw,
   encodeUserAudioForElevenLabs,

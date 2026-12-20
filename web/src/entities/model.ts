@@ -268,7 +268,7 @@ export const audience = (d: DB, c: Row) =>
       active(get(d.companies, t.company)) &&
       t.consent === "Да" &&
       t.status === "Доступен" &&
-      !d.telephony[0].stop?.split(/[ ,;\n]+/).includes(t.phone),
+      !d.telephony[0]?.stop?.split(/[ ,;\n]+/).includes(t.phone),
   );
 export function transcript(c: Row): TranscriptMessage[] {
   if (+c.stage < 1) return [];

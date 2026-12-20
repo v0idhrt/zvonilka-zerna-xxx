@@ -67,7 +67,8 @@ def is_contact_due(
 
     # 2. Scheduled technical retry (busy / no_answer / failed) within max_retries
     if contact.axes.next_action == "retry":
-        if contact.retry_count >= campaign.delivery.max_retries:
+        # The outcome store increments retry_count when scheduling the retry.
+        if contact.retry_count >= campaign.delivery.max_retries + int(campaign.delivery.provider == "asterisk_mobile"):
             return False
         return next_dt is None or next_dt <= now_utc
 

@@ -170,7 +170,7 @@ def build_record_data(call: CallRecord, c: Row, path: list[Row], user_times: dic
 
 def resolve_call_status(call: CallRecord, live: bool) -> str:
     if live:
-        return "Соединение"
+        return "Разговор" if call.axes.tech_status == "answered" else "Соединение"
     axes = call.axes
     if axes.refusal_status != "active":
         return "Отказ"
@@ -189,7 +189,12 @@ def project_call(
 ) -> bool:
     c = version["config"]
     axes = call.axes
-    live = axes.tech_status in {"dialing", "ringing"} and not call.completed_at
+    mobile = c.get("profile") == "asterisk_mobile"
+    live = not call.completed_at and (
+        axes.tech_status in {"dialing", "ringing"} or (mobile and axes.tech_status == "answered")
+    )
+    sequence = re.search(r"_t(\d+)(?:_\d+)?$", call.attempt_id) if mobile else None
+    attempt = int(sequence[1]) if sequence else 1
     stage = next((f["id"] for f in c["funnel"] if axes.funnel_stage in {f["name"], f["id"]}), "")
     created_dt = parse_datetime(call.created_at)
     duration = max((int(turn.timestamp_sec) for turn in call.transcript), default=0)
@@ -210,11 +215,11 @@ def project_call(
     data = build_record_data(call, c, path, user_times)
     attempts[call.attempt_id] = {
         **data, "version": version["id"], "technical": axes.tech_status, "post": "pending" if live else "done",
-        "attempt": 1, "type": "Первичный", "path": path,
+        "attempt": attempt, "type": "Повтор" if attempt > 1 else "Первичный", "path": path,
         "tools": [project_tool_log(log, created_dt, tool_ids) for log in call.tool_calls],
         "intent": " ".join(step["answer"] for step in path if step["answer"]),
     }
-    if axes.tech_status == "answered" or call.extracted_fields or call.items:
+    if not live and (axes.tech_status == "answered" or call.extracted_fields or call.items):
         old = results.get(call.attempt_id, {})
         results[call.attempt_id] = {
             **data, "id": old.get("id") or f"result-{call.attempt_id}", "call": call.attempt_id,

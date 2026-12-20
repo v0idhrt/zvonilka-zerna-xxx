@@ -5,7 +5,8 @@ import re
 from app.modules.campaigns.public import CampaignConfig
 from app.modules.contacts.public import ContactRecord
 from app.modules.speech.public import normalize_phone_e164
-from app.modules.workspace.domain.constants import Row
+from app.modules.workspace.domain.constants import ASTERISK_MOBILE_PROFILE, Row
+from app.modules.workspace.domain.mobile_queue import scheduled_start
 from app.modules.workspace.domain.primitives import index_rows, phone_key, stable_id
 
 
@@ -20,7 +21,7 @@ def compile_contacts(
 ) -> list[ContactRecord]:
     companies = index_rows(db["companies"])
     contacts = index_rows(db["contacts"])
-    by_phone = {phone_key(contact.phone): contact for contact in current_contacts}
+    by_phone = {phone_key(contact.phone): contact for contact in reversed(current_contacts)}
     profile = index_rows(db["telephony"]).get(c.get("profile"), {})
     stopped = {phone_key(phone) for phone in re.split(r"[,;\s]+", profile.get("stop", "")) if phone}
     stopped.update(
@@ -29,6 +30,8 @@ def compile_contacts(
         if not f.get("review")
         and (f.get("decision") == "refused_do_not_call" or f.get("campaign") == campaign.id)
     )
+    mobile = campaign.delivery.provider == ASTERISK_MOBILE_PROFILE
+    start = scheduled_start(c, campaign.delivery.timezone) if mobile else None
     pending: dict[str, ContactRecord] = {}
     for key in c.get("contacts", []):
         contact = contacts.get(key)
@@ -50,6 +53,8 @@ def compile_contacts(
                 and phone not in stopped
             ),
         }
+        if mobile and (not existing or existing.axes.tech_status == "queued"):
+            values["next_call_at"] = start
         pending[phone] = (
             existing.model_copy(update=values)
             if existing
@@ -60,4 +65,12 @@ def compile_contacts(
                 **values,
             )
         )
-    return list(pending.values())
+    if not mobile:
+        return list(pending.values())
+    updates = {record.id: record for record in pending.values()}
+    for record in current_contacts:
+        if record.id in updates:
+            continue
+        if phone_key(record.phone) in pending or record.dialer_eligible:
+            updates[record.id] = record.model_copy(update={"dialer_eligible": False})
+    return list(updates.values())

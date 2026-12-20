@@ -10,6 +10,7 @@ from app.modules.workspace.domain.call_projection import (
 )
 from app.modules.workspace.domain.campaign_projection import project_campaign
 from app.modules.workspace.domain.constants import DEFAULT_DIALER_STATE, PROFILE, Row
+from app.modules.workspace.domain.mobile_queue import project_mobile_queue
 from app.modules.workspace.domain.primitives import (
     ensure_workspace_shape,
     index_rows,
@@ -238,6 +239,7 @@ def apply_backend_overlay(
         refusals, {call.attempt_id: call for call in calls}, rows=rows, by_phone=by_phone,
         backend_contacts=backend_contacts, audiences=audiences, list_contacts=list_contacts,
     )
+    project_mobile_queue(voice, campaigns, contacts, rows, configs, audiences)
     return _finalize_overlay(
         db, rows, configs, audiences, first_list, list_contacts, managed_profiles, results, versions, now,
     )

@@ -70,3 +70,13 @@ test("native ulaw remains byte-exact", () => {
   const bytes = Buffer.from([0, 128, 255, 74]);
   assert.deepEqual(decodeAgentAudioForRtp(bytes.toString("base64"), "ulaw_8000"), bytes);
 });
+
+test("pre-answer hangups affect only our outgoing Galaxy channels", () => {
+  const { unansweredMobileEvent } = require("./ari_elevenlabs_bridge");
+  const channel = { id: "ast-mobile-att1", name: "Mobile/galaxy-1234" };
+  for (const [cause, type] of [[17, "busy"], [19, "no_answer"], [21, "rejected"], [16, "no_answer"]]) {
+    assert.deepEqual(unansweredMobileEvent({ channel, cause }), { attempt: "att1", type });
+  }
+  assert.equal(unansweredMobileEvent({ channel: { ...channel, id: "ast-other" } }), null);
+  assert.equal(unansweredMobileEvent({ channel: { ...channel, name: "PJSIP/test" } }), null);
+});

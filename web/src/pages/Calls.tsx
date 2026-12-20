@@ -490,7 +490,7 @@ export function Live({ campaign }: { campaign?: string }) {
                   rows.length - connecting,
                   connecting,
                   queue,
-                  +d.telephony[0].lines - d.calls.filter(live).length,
+                  +(d.telephony[0]?.lines || 0) - d.calls.filter(live).length,
                   rows.filter((r) => r.attention).length,
                 ][i]
               }

@@ -1,6 +1,6 @@
 import {date,fmt,uid,get,outcomes,type DB,type Row,transcript} from '@/entities/model'
 import type {CampaignConfig,QueueItem,ScenarioExecution,ResultRecord} from '@/entities/voice'
-import {snapshot} from '@/mocks/templates'
+import {snapshot} from '@/entities/templates'
 import {step,decide,execution,invalid,mockApi,bindInputs,callbackTime,applyResponse} from './rules'
 const clocks=new Map<string,Intl.DateTimeFormat>()
 export function zoned(zone:string,minutes=0){
@@ -39,8 +39,9 @@ export function publish(d:DB,c:CampaignConfig){
 export function waitReason(d:DB,q:QueueItem){
  const r=get(d.campaigns,q.campaign),c=config(d,r),t=get(d.contacts,q.contact)
  const profile=version(d,r.activeVersion)?.phone
- if(!profile||profile.status!=='Подключён')return 'Нет подключения ОАТС'
- if(![profile.name,...(profile.numbers||'').split(',').map(s=>s.trim())].includes(c.number||profile.name)||!(c.number||profile.name))return 'Исходящий номер недоступен'
+ const mobile=c?.profile==='asterisk_mobile'
+ if(!profile||(!mobile&&profile.status!=='Подключён'))return 'Нет подключения ОАТС'
+ if(!mobile&&(![profile.name,...(profile.numbers||'').split(',').map(s=>s.trim())].includes(c.number||profile.name)||!(c.number||profile.name)))return 'Исходящий номер недоступен'
  if(!available(d,t,q.campaign))return 'Нет разрешения'
  if(!['Активна','Ожидает перезвонов'].includes(r.status))return r.status
  if(q.type==='Перезвон'&&(q.due.slice(11,16)<c.start||q.due.slice(11,16)>c.end))return 'Согласуйте время в рабочем окне'
@@ -61,7 +62,7 @@ export function dial(d:DB,q:QueueItem){
  d.calls.unshift({id,name:t.name,campaign:r.id,company:t.company||'',contact:t.id,agent:r.agent,version:r.activeVersion,created:date(),stage:'0',duration:'0',live:'1',status:'Соединение',previous:q.previous||''})
 }
 function notify(d:DB,name:string,url:string){
- if(d.settings[5].name==='Да')d.notifications.unshift({id:uid(),created:date(),name,url,status:'Новое'})
+ if(d.settings[5]?.name==='Да')d.notifications.unshift({id:uid(),created:date(),name,url,status:'Новое'})
 }
 export function finish(d:DB,r:Row){
  const v=d.voice,x=v.attempts[r.id],s=version(d,x.version)!,c=s.config,t=get(d.contacts,r.contact)
@@ -123,9 +124,9 @@ function advance(d:DB,r:Row){
 }
 export function tick(d:DB){
  const db={...d,voice:{...d.voice},calls:d.calls.map(r=>r.live?{...r}:r),campaigns:d.campaigns.map(r=>({...r} as Row))}
- for(const r of db.calls.filter(r=>r.live))advance(db,r)
+ for(const r of db.calls.filter(r=>r.live&&config(db,get(db.campaigns,r.campaign))?.profile!=='asterisk_mobile'))advance(db,r)
  for(const r of db.campaigns){
- const c=config(db,r);if(!c||!r.activeVersion)continue
+ const c=config(db,r);if(!c||!r.activeVersion||c.profile==='asterisk_mobile')continue
  if(r.status==='Запланирована'&&c.schedule&&c.schedule<=zoned(c.zone))r.status='Активна'
  if(!['Активна','Ожидает перезвонов'].includes(r.status))continue
  if(c.stop&&c.stop<=date()){r.status='Остановлена';continue}

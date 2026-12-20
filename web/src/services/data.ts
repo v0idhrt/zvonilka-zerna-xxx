@@ -1,5 +1,4 @@
-import {demo} from "@/mocks/demo"
-import {migrate} from "@/mocks/templates"
+import { emptyDatabase } from "@/entities/templates";
 import {
   type DB,
   type Key,
@@ -11,9 +10,9 @@ import {
   audience,
   outcomes,
 } from "@/entities/model";
-import { seed, callData } from "@/mocks/seed";
+import { callData } from "@/services/simulation";
 import { toast } from "sonner";
-const storage = "agro-demo-v1";
+const storage = "zvonilka-workspace-v2";
 interface Repository {
   load(): DB;
   save(d: DB): boolean;
@@ -22,27 +21,12 @@ interface Repository {
 export const repository: Repository = {
   load() {
     try {
-      const raw=localStorage.getItem(storage);
-      if (!raw) return demo();
-      const db = migrate(JSON.parse(raw));
-      // Update only known generated names in existing demo workspaces.
-      const names = ["Закупка пшеницы Юг", "Подсолнечник 2026", "Кукуруза Поволжье",
-        "Ячмень Алтай", "Соя Черноземье", "Рапс Юг", "Пшеница Повторный контакт"];
-      for (const campaign of db.campaigns) {
-        if (!/^k[0-6]$/.test(campaign.id)) continue;
-        const name = names[Number(campaign.id.slice(1))];
-        const clean = (row?: Row | {name?: string}) => {
-          if (row?.name?.replace(" \u00b7 ", " ") === name) row.name = name;
-        };
-        clean(campaign);
-        clean(db.voice.drafts[campaign.id]);
-        for (const version of db.voice.versions) {
-          if (version.config.id === campaign.id) clean(version.config);
-        }
-      }
-      return db;
+      localStorage.removeItem("agro-demo-v1");
+      const raw = localStorage.getItem(storage);
+      if (!raw) return emptyDatabase();
+      return JSON.parse(raw) as DB;
     } catch {
-      return demo();
+      return emptyDatabase();
     }
   },
   save(d) {
@@ -114,7 +98,7 @@ export function update(d: DB, k: Key, r: Row): DB {
     : k === "campaigns" && old.status !== item.status
       ? "Кампания " + item.status
       : "";
-  if (name && d.settings[5].name === "Да")
+  if (name && d.settings[5]?.name === "Да")
     db.notifications = [
       {
         id: uid(),
@@ -146,7 +130,7 @@ export function finish(c: Row): Row {
 export function dial(d: DB, c: Row) {
   const calls = d.calls.filter((x) => x.campaign === c.id);
   if (
-    d.calls.filter(live).length >= +d.telephony[0].lines ||
+    d.calls.filter(live).length >= +(d.telephony[0]?.lines || 0) ||
     calls.filter(live).length >= +c.parallel
   )
     return d;
@@ -213,7 +197,7 @@ export function tick(d: DB, n: number) {
       }
       db = dial(db, c);
     }
-  if (d.settings[5].name === "Да")
+  if (d.settings[5]?.name === "Да")
     for (const call of db.calls.filter(
       (x) => x.live && x.attention && !get(d.calls, x.id).attention,
     )) {

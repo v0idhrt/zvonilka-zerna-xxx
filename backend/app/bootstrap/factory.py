@@ -4,10 +4,11 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import AsyncIterator
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.bootstrap.container import RuntimeContainer
+from app.kernel.local_control import require_local_control
 from app.kernel.settings_models import HealthResponse
 from app.modules.calls.public import router as calls_refusals_router
 from app.modules.campaigns.public import router as campaigns_router
@@ -38,15 +39,34 @@ def create_app(
         load_process_env=load_process_env,
     )
 
+    async def guard_phone(request: Request) -> None:
+        cid = request.path_params.get("campaign_id")
+        if not cid or not request.url.path.endswith(("/start", "/tick")):
+            return
+        campaign = runtime.dialer.get_campaign(cid)
+        mobile = campaign.delivery.provider == "asterisk_mobile"
+        if not mobile:
+            if request.headers.get("x-mobile-control") == "1":
+                raise HTTPException(409, "Изменился профиль кампании. Проверьте выбранную линию.")
+            return
+        require_local_control(request)
+        line = runtime.telephony.mobile.status()
+        if not line["ready"]:
+            raise HTTPException(409, line["message"])
+        if not campaign.elevenlabs_agent_id:
+            raise HTTPException(409, "Сначала синхронизируйте голосового агента.")
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         if start_dialer:
+            runtime.dialer.pause_mobile_campaigns()
             runtime.dialer.start_background_loop(interval_seconds=15.0)
         try:
             yield
         finally:
             if start_dialer:
                 await runtime.dialer.stop_background_loop()
+            await runtime.telephony.mobile.disconnect(shutdown=True)
 
     app = FastAPI(
         title="Zero-Code Autonomous Voice AI Platform Core",
@@ -86,7 +106,7 @@ def create_app(
     app.include_router(calls_refusals_router)
     app.include_router(contacts_router)
     app.include_router(telephony_router)
-    app.include_router(dialer_router)
+    app.include_router(dialer_router, dependencies=[Depends(guard_phone)])
     app.include_router(export_router)
     app.include_router(messaging_router)
     app.include_router(mock_external_router)

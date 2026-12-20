@@ -7,11 +7,33 @@ import { backendApi } from "@/services/backendApi";
 type State = { d: DB; sim: boolean; backendOnline: boolean; syncing: boolean };
 export const useDB = create<State>(() => ({
   d: repository.load(),
-  sim: localStorage.sim !== "off",
+  sim: localStorage.sim === "on",
   backendOnline: false,
   syncing: false,
 }));
 export const current = () => useDB.getState().d;
+// Publish one complete version before the phone can be armed. Drain the draft autosave first.
+export async function publishMobileVersion(apply: (db: DB) => void) {
+  if (!useDB.getState().backendOnline) throw new Error("Нет связи с сервером");
+  if (pendingSaveTimer) window.clearTimeout(pendingSaveTimer);
+  pendingSaveTimer = undefined;
+  while (saving) await new Promise(resolve => window.setTimeout(resolve, 25));
+  const db = structuredClone(current());
+  apply(db);
+  const revision = ++localRevision;
+  useDB.setState({syncing:true});
+  try {
+    const saved = await backendApi.saveWorkspace(db);
+    if (!saved.db || revision !== localRevision) throw new Error("Настройки изменились. Проверьте кампанию.");
+    markDirty(false);
+    repository.save(saved.db);
+    useDB.setState({d:saved.db});
+    return saved.db;
+  } catch (e) {
+    if (dirty()) scheduleSave();
+    throw e;
+  } finally { useDB.setState({syncing:false}); }
+}
 let localRevision=0,pendingSaveTimer:number|undefined,polling=false,saving=0;
 const dirty=()=>{try{return sessionStorage.getItem("workspace-dirty")==="1"}catch{return false}};
 const markDirty=(v:boolean)=>{try{if(v)sessionStorage.setItem("workspace-dirty","1");else sessionStorage.removeItem("workspace-dirty")}catch{}};
@@ -25,7 +47,7 @@ export async function refreshWorkspace():Promise<boolean>{
           const db=flushed.db;
           localRevision++;
           repository.save(db);
-          useDB.setState(()=>({d:db,backendOnline:true,sim:localStorage.sim==="on"?true:false}));
+          useDB.setState(()=>({d:db,backendOnline:true,sim:localStorage.sim==="on"}));
           return true;
         }
       }catch{}
@@ -36,7 +58,7 @@ export async function refreshWorkspace():Promise<boolean>{
       const db=ws.db;
       localRevision++;
       repository.save(db);
-      useDB.setState(()=>({d:db,backendOnline:true,sim:localStorage.sim==="on"?true:false}));
+      useDB.setState(()=>({d:db,backendOnline:true,sim:localStorage.sim==="on"}));
       return true;
     }
     useDB.setState({backendOnline:true});
@@ -82,7 +104,7 @@ let resetting=false;window.addEventListener("resetVoice",()=>resetting=true);win
 });
 let n = 0;
 setInterval(() => {
-  if (useDB.getState().sim) {
+  if (useDB.getState().sim && !useDB.getState().syncing && !polling) {
     const d = tick(current());++n;localRevision++;
     useDB.setState({ d });
     if (n % 10 === 0) repository.save(d);

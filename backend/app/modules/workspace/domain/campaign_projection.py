@@ -4,6 +4,7 @@ from app.modules.campaigns.public import CampaignConfig, SchemaField
 from app.modules.workspace.domain.constants import (
     ACTIVE_STATUSES,
     AGRO,
+    ASTERISK_MOBILE_PROFILE,
     ASTERISK_PROFILE,
     COLORS,
     KB_FORMAT_TO_UI,
@@ -146,6 +147,8 @@ def _build_campaign_config(
     knowledge = [doc["id"] for doc in docs]
     tool_ids = [tool["id"] for tool in tools]
     delivery = camp.delivery
+    provider = delivery.provider
+    mobile = provider == ASTERISK_MOBILE_PROFILE
     return {
         **c, "id": camp.id, "name": camp.name, "goal": camp.dialog_kb.goal, "agent": agent_id,
         "description": c.get("description", ""),
@@ -154,11 +157,11 @@ def _build_campaign_config(
         "scenario": c.get("scenario") or build_default_scenario(camp, knowledge, tool_ids),
         "schema": schema, "funnel": funnel, "rules": c.get("rules", []),
         "knowledge": knowledge, "tools": tool_ids,
-        "profile": ASTERISK_PROFILE if delivery.provider == ASTERISK_PROFILE else PROFILE,
-        "telephonyProvider": delivery.provider,
-        "number": delivery.caller_id, "zone": delivery.timezone,
+        "profile": PROFILE if provider == PROFILE else provider,
+        "telephonyProvider": provider,
+        "number": "" if mobile else delivery.caller_id, "zone": delivery.timezone,
         "start": delivery.work_window_start, "end": delivery.work_window_end,
-        "parallel": dialer_state["concurrency"], "attempts": delivery.max_retries + 1,
+        "parallel": 1 if mobile else dialer_state["concurrency"], "attempts": delivery.max_retries + 1,
         "interval": delivery.retry_interval_minutes, "silenceSeconds": delivery.silence_hangup_seconds,
         "postCallWebhook": delivery.post_call_webhook_url or "", "serverId": c.get("serverId") or camp.id,
         "schedule": c.get("schedule", ""), "stop": c.get("stop", ""),

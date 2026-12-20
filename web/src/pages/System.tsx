@@ -31,7 +31,7 @@ import {
   live,
   date,
 } from "@/entities/model";
-import { defaults } from "@/mocks/seed";
+import { defaults } from "@/entities/templates";
 import { repository } from "@/services/data";
 import {
   Plus,
@@ -405,7 +405,7 @@ export function Settings({ phone = false }: { phone?: boolean }) {
     { name: ["Название поля предприятия"] },
     { name: ["Категории продукции", "textArea"] },
     { name: ["Новые уведомления", ["Да", "Нет"]] },
-    { name: ["Внешние интеграции (демо)", ["Отключены", "Тестовый режим"]] },
+    { name: ["Внешние интеграции", ["Отключены", "Тестовый режим"]] },
     { name: ["Плотность", ["Обычная", "Компактная"]] },
   ];
   const t = d.telephony[0];
@@ -468,7 +468,7 @@ export function Settings({ phone = false }: { phone?: boolean }) {
           if (confirm("Сбросить все локальные изменения?")) repository.reset();
         }}
       >
-        Сбросить демоданные
+        Сбросить локальные изменения
       </B>
     </>
   );

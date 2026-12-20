@@ -27,6 +27,8 @@ from app.modules.telephony.contracts import (
 )
 from app.modules.telephony.dial_responses import blocked_dial_response
 from app.modules.telephony.event_handler import mark_call_hung_up, process_call_event
+from app.modules.telephony.mobile_host import MobileHost
+from app.modules.telephony.mobile_line import MOBILE, MobileLine
 
 
 class TelephonyService:
@@ -49,11 +51,10 @@ class TelephonyService:
         self._calls = calls
         self._idempotency = idempotency
         self._postcall_port = postcall_port
+        self.mobile = MobileLine(MobileHost(settings_manager), calls, self.handle_asterisk_webhook_event)
         self._client = VoximplantClient(settings_manager, http_client_factory)
         self._asterisk_client = AsteriskClient(settings_manager, http_client_factory)
-        self._asterisk_ops = AsteriskOperations(
-            settings_manager, calls, contacts, self._asterisk_client
-        )
+        self._asterisk_ops = AsteriskOperations(settings_manager, calls, contacts, self._asterisk_client)
 
     def bind_postcall_port(self, port: PostcallCompletePort) -> None:
         self._postcall_port = port
@@ -162,6 +163,8 @@ class TelephonyService:
     async def dial_unified(
         self, req: UnifiedDialRequest, campaign: CampaignConfig
     ) -> dict[str, Any]:
+        if campaign.delivery.provider == MOBILE:
+            return await self.mobile.dial(req, campaign)
         if self.resolve_provider(req.provider, campaign) == "asterisk":
             return await self.dial_asterisk(req, campaign)
         vox_req = VoximplantDialRequest(
@@ -185,8 +188,9 @@ class TelephonyService:
         lead_source: str | None,
         attempt_id: str,
     ) -> dict[str, Any]:
-        if self.resolve_provider(None, campaign) == "asterisk":
-            return await self.dial_asterisk(
+        if campaign.delivery.provider == MOBILE or self.resolve_provider(None, campaign) == "asterisk":
+            dial = self.mobile.dial if campaign.delivery.provider == MOBILE else self.dial_asterisk
+            return await dial(
                 AsteriskDialRequest(
                     campaign_id=campaign.id,
                     to=to,
@@ -225,6 +229,8 @@ class TelephonyService:
         return await self._asterisk_ops.hangup(req)
 
     async def hangup_unified(self, req: UnifiedHangupRequest) -> dict[str, Any]:
+        if req.attempt_id == self.mobile.active:
+            return await self.mobile.hangup(req.attempt_id)
         if self.resolve_provider(req.provider) == "asterisk":
             return await self.hangup_asterisk(req)
         vox_req = VoximplantHangupRequest(
@@ -239,8 +245,16 @@ class TelephonyService:
     async def handle_asterisk_webhook_event(
         self, payload: AsteriskCallEventRequest
     ) -> dict[str, Any]:
+        async with self.mobile.events:
+            return await self._process_asterisk_event(payload)
+
+    async def _process_asterisk_event(self, payload: AsteriskCallEventRequest) -> dict[str, Any]:
+        existing = self._calls.get_call(payload.attempt_id)
         campaign = self._resolve_campaign_for_event(payload.campaign_id, payload.attempt_id)
-        return await process_call_event(
+        if existing and existing.completed_at and campaign.delivery.provider == MOBILE:
+            return {"ok": True, "deduplicated": True, "attempt_id": payload.attempt_id,
+                    "event_id": payload.event_id, "event_type": payload.event_type, "axes": existing.axes.model_dump()}
+        result = await process_call_event(
             payload,
             campaign,
             calls=self._calls,
@@ -249,13 +263,13 @@ class TelephonyService:
             postcall_port=self._postcall_port,
             provider="asterisk",
         )
+        if payload.event_type not in {"dialing", "ringing", "answered"}:
+            self.mobile.release(payload.attempt_id)
+        return result
 
     def _resolve_campaign_for_event(self, campaign_id: str, attempt_id: str) -> CampaignConfig:
-        campaign = self._find_campaign(campaign_id)
-        if campaign is None:
-            existing_call = self._calls.get_call(attempt_id)
-            if existing_call is not None:
-                campaign = self._find_campaign(existing_call.campaign_id)
+        existing_call = self._calls.get_call(attempt_id)
+        campaign = self._find_campaign(existing_call.campaign_id if existing_call else campaign_id)
         if campaign is None:
             campaign = self._find_campaign("agro-procurement-default")
         if campaign is None:

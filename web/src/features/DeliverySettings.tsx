@@ -3,6 +3,7 @@ import type { CampaignConfig } from "@/entities/voice";
 import type { Row } from "@/entities/model";
 import { B, Link, Select } from "@/components/shared/common";
 import { Field } from "./fields";
+import { isMobile, mobileId, MobileLine } from "./MobileLine";
 import { canSyncDelivery, syncDelivery, callerIds, delivery, explain, webAddress } from "@/services/voiceApi";
 
 export function useNumbers(
@@ -39,9 +40,11 @@ function localNumbers(profile: Row) {
 export function deliveryError(c: CampaignConfig, profile: Row, remote: ReturnType<typeof useNumbers>) {
   const isAsterisk = c.telephonyProvider === "asterisk" || c.profile === "asterisk";
   const number = c.number || profile.name;
-  if (!isAsterisk && (!profile.id || profile.status !== "Подключён"))
+  if (!isMobile(c) && !isAsterisk && (!profile.id || profile.status !== "Подключён"))
     return "Подключите профиль ОАТС";
-  if (isAsterisk) {
+  if (isMobile(c)) {
+    if (profile.id !== mobileId || c.parallel !== 1) return "Для телефона нужна одна линия на сервере";
+  } else if (isAsterisk) {
     if (!number?.trim() || number === "—")
       return "Укажите исходящий номер или SIP-расширение";
   } else if (c.useVoximplant) {
@@ -70,23 +73,26 @@ export function DeliverySettings({
   profiles,
   remote,
   patch,
+  onMobileReady,
 }: {
   c: CampaignConfig;
   profile: Row;
   profiles: Row[];
   remote: ReturnType<typeof useNumbers>;
   patch: (changes: Partial<CampaignConfig>) => void;
+  onMobileReady?: (ready: boolean) => void;
 }) {
   const [syncing, busy] = useState(false);
   const [error, fail] = useState("");
   const [saved, mark] = useState("");
   const isAsterisk = c.telephonyProvider === "asterisk" || c.profile === "asterisk";
   const usesRemote = isAsterisk || !!c.useVoximplant;
-  const source = isAsterisk ? "asterisk" : c.useVoximplant ? "vox" : "demo";
+  const mobile = isMobile(c);
+  const source = mobile ? mobileId : isAsterisk ? "asterisk" : c.useVoximplant ? "vox" : "demo";
   const options = usesRemote ? remote.numbers : localNumbers(profile);
   const number = c.number || (!usesRemote ? profile.name : "");
   const nonAsteriskProfile =
-    c.profile !== "asterisk"
+    !mobile && c.profile !== "asterisk"
       ? profile
       : profiles.find((p) => p.id === "voximplant_ru") ||
         profiles.find((p) => p.id !== "asterisk") ||
@@ -126,12 +132,16 @@ export function DeliverySettings({
               label="Источник номеров"
               opts={[
                 { id: "demo", name: "Симуляция" },
+                { id: mobileId, name: "Мой телефон · Bluetooth" },
                 { id: "vox", name: "Voximplant RU" },
                 { id: "asterisk", name: "Своя АТС Asterisk" },
               ]}
               v={source}
               on={(v) => {
-                if (v === "asterisk") {
+                if (v === mobileId) {
+                  patch({ telephonyProvider: mobileId, profile: mobileId, useVoximplant: false,
+                    number: "", parallel: 1, serverId: c.id });
+                } else if (v === "asterisk") {
                   patch({
                     telephonyProvider: "asterisk",
                     useVoximplant: false,
@@ -160,13 +170,13 @@ export function DeliverySettings({
             <Field
               label="Профиль ОАТС"
               options={profiles
-                .filter((a) => a.id !== "asterisk")
+                .filter((a) => a.id !== "asterisk" && a.id !== mobileId)
                 .map((a) => ({ id: a.id, name: a.provider || a.name }))}
               value={c.profile}
               on={(id) => patch({ profile: id, number: profiles.find((a) => a.id === id)?.name })}
             />
           )}
-          {isAsterisk ? (
+          {mobile ? null : isAsterisk ? (
             <>
               {remote.numbers.length > 0 && (
                 <label className="v-field">
@@ -203,6 +213,7 @@ export function DeliverySettings({
             </label>
           )}
         </div>
+        {mobile && <MobileLine onReady={onMobileReady} />}
         <div className="line">
           {usesRemote && (
             <p role="status">
@@ -248,12 +259,12 @@ export function DeliverySettings({
             value={c.schedule}
             on={(schedule) => patch({ schedule })}
           />
-          <Field
+          {!mobile && <Field
             label="Параллельные звонки"
             type="number"
             value={c.parallel || ""}
             on={(v) => patch({ parallel: +v })}
-          />
+          />}
           <Field
             label="Повторы после недозвона"
             type="number"
@@ -274,7 +285,7 @@ export function DeliverySettings({
           />
         </div>
         <p>
-          Линий в симуляции {profile.lines}. Первая попытка не входит в число повторов. Для тишины
+          {mobile ? "Один разговор за раз." : "Линий в симуляции " + profile.lines + "."} Первая попытка не входит в число повторов. Для тишины
           рекомендуем 7–10 секунд.
         </p>
         <Field

@@ -105,6 +105,8 @@ class RuntimeContainer:
             self.events,
             dial_port=self.telephony,
         )
+        self.telephony.mobile.pause_queues = self.dialer.pause_mobile_campaigns
+        self.telephony.mobile.can_dial = self.dialer.mobile_contact_enabled
         self.system = SystemService(
             self.settings_manager,
             self.campaigns_repo,

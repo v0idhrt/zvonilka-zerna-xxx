@@ -521,7 +521,22 @@ async function requestBlob(url: string, init?: RequestInit): Promise<Blob> {
   return response.blob();
 }
 
+export interface MobileStatus {
+  state: "unconfigured" | "offline" | "connecting" | "ready" | "busy" | "error";
+  enabled: boolean;
+  ready: boolean;
+  device: string;
+  message: string;
+}
+
 export const backendApi = {
+  mobile(action: "status" | "connect" | "disconnect" = "status") {
+    return requestJson<MobileStatus>("/api/telephony/mobile/" + action, {
+      method: action === "status" ? "GET" : "POST",
+      headers: { "X-Mobile-Control": "1" },
+      cache: "no-store",
+    });
+  },
   getHealth(): Promise<HealthStatus> {
     return requestJson<HealthStatus>("/api/health");
   },
@@ -762,11 +777,13 @@ export const backendApi = {
   startDialer(
     campaignId: string,
     concurrency?: number,
+    mobile = false,
   ): Promise<DialerCampaignStatus> {
     return requestJson<DialerCampaignStatus>(
       `/api/dialer/${encodeURIComponent(campaignId)}/start`,
       {
         method: "POST",
+        headers: mobile ? { "X-Mobile-Control": "1" } : undefined,
         body: JSON.stringify(concurrency ? { concurrency } : {}),
       },
     );

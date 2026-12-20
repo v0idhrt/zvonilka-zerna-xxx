@@ -27,7 +27,7 @@ export type Delivery = {
   post_call_webhook_url: string | null
   concurrency: number
 }
-export type CampaignConfig={id:string,name:string,number?:string,delivery?:Delivery,serverId?:string,useVoximplant?:boolean,telephonyProvider?:"demo"|"voximplant_ru"|"asterisk",silenceSeconds?:number,postCallWebhook?:string,instructions?:string,goal:string,description:string,expected:string,contacts:string[],agent:string,scenario:Scenario,schema:DataSchema,funnel:Funnel,rules:BusinessRule[],knowledge:string[],tools:string[],profile:string,start:string,end:string,zone:string,parallel:number,attempts:number,interval:number,schedule:string,stop:string}
+export type CampaignConfig={id:string,name:string,number?:string,delivery?:Delivery,serverId?:string,useVoximplant?:boolean,telephonyProvider?:"demo"|"voximplant_ru"|"asterisk"|"asterisk_mobile",silenceSeconds?:number,postCallWebhook?:string,instructions?:string,goal:string,description:string,expected:string,contacts:string[],agent:string,scenario:Scenario,schema:DataSchema,funnel:Funnel,rules:BusinessRule[],knowledge:string[],tools:string[],profile:string,start:string,end:string,zone:string,parallel:number,attempts:number,interval:number,schedule:string,stop:string}
 export type AgentVersion=Row
 export type KnowledgeBase=Row
 export type ApiTool=Row

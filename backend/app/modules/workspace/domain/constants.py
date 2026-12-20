@@ -6,6 +6,8 @@ from typing import Any
 AGRO = "agro-procurement-default"
 PROFILE = "voximplant_ru"
 ASTERISK_PROFILE = "asterisk"
+ASTERISK_MOBILE_PROFILE = "asterisk_mobile"
+MOBILE_PROFILE = ASTERISK_MOBILE_PROFILE
 ACTIVE_STATUSES = {"Активна", "Ожидает перезвонов"}
 INACTIVE_STATUSES = {"На паузе", "Остановлена", "Черновик", "Завершена", "Запланирована"}
 COLORS = ("#71717a", "#b45309", "#2563eb", "#0d9488", "#15803d", "#a1a1aa")

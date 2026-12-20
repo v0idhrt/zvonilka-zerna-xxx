@@ -1,5 +1,6 @@
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { DeliverySettings, deliveryError, useNumbers } from "@/features/DeliverySettings";
+import { isMobile } from "@/features/MobileLine";
 import { delivery } from "@/services/voiceApi";
 import { VoiceTest } from "@/features/VoiceTest";
 import { DisclosureSummary } from "@/components/ui/disclosure";
@@ -16,11 +17,11 @@ import {
 import { Grid } from "@/components/shared/Grid";
 import { useEffect } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { useDB, change, current, save } from "@/stores/useDB";
+import { useDB, change, current, save, publishMobileVersion, refreshWorkspace } from "@/stores/useDB";
 import { backendApi } from "@/services/backendApi";
 import { active, uid, date, get, fmt, type Row, type DB } from "@/entities/model";
 import type { CampaignConfig } from "@/entities/voice";
-import { blank, template } from "@/mocks/templates";
+import { blank, template } from "@/entities/templates";
 import { config, version, eligible, zoned, publish, available } from "@/services/engine";
 import { inspect } from "@/services/rules";
 import { Field, Avatar, StatusBadge, Multi, Secondary, Check } from "@/features/fields";
@@ -92,7 +93,7 @@ function CampaignAction({label, icon: Icon, slot, compact, onClick}: {
   );
 }
 
-function Actions({ r, compact = false }: { r: Row; compact?: boolean }) {
+export function Actions({ r, compact = false }: { r: Row; compact?: boolean }) {
   const [open, show] = useState(false),
     nav = useNavigate(),
     d = useDB((s) => s.d),
@@ -100,12 +101,33 @@ function Actions({ r, compact = false }: { r: Row; compact?: boolean }) {
   const edit = "/campaigns/new?edit=" + r.id;
   const stopped = r.status === "Остановлена",
     paused = r.status === "На паузе";
+  async function togglePhone() {
+    try {
+      if (paused) {
+        const line = await backendApi.mobile();
+        if (!line.ready) throw new Error(line.message);
+        if (!confirm("Возобновить реальные звонки с SIM телефона по очереди кампании?")) return;
+        const synced = await backendApi.syncCampaignAgent(r.id);
+        if (!synced.synced) throw new Error(synced.message || "Агент не синхронизирован");
+        await backendApi.startDialer(r.id, 1, true);
+      } else {
+        await backendApi.pauseDialer(r.id);
+      }
+      await refreshWorkspace();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Не удалось изменить состояние обзвона"); }
+  }
   function stop() {
     if (
       confirm(
         "Остановить кампанию? Текущие разговоры завершатся. Для повторного запуска потребуется проверить настройки.",
       )
     ) {
+      if (isMobile(config(d, r))) {
+        void backendApi.pauseDialer(r.id).then(() => {
+          save("campaigns", { id: r.id, status: "Остановлена" });
+        }).catch(() => toast.error("Сервер не подтвердил остановку обзвона"));
+        return;
+      }
       save("campaigns", { id: r.id, status: "Остановлена" });
       if (useDB.getState().backendOnline) void backendApi.pauseDialer(r.id).catch(() => {});
     }
@@ -116,6 +138,7 @@ function Actions({ r, compact = false }: { r: Row; compact?: boolean }) {
         <CampaignAction compact={compact} slot="primary" icon={paused ? Play : Pause}
           label={paused ? "Возобновить" : "Пауза"}
           onClick={() => {
+            if (isMobile(config(d, r))) return void togglePhone();
             save("campaigns", { id: r.id, status: paused ? "Активна" : "На паузе" });
             if (useDB.getState().backendOnline) {
               if (paused) void backendApi.startDialer(r.id).catch(() => {});
@@ -443,6 +466,9 @@ export function Wizard() {
     remoteProvider,
   );
   const [attempted, attempt] = useState(false);
+  const [phoneReady, setPhoneReady] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const mobile = isMobile(c);
   const audience = eligible(d, c),
     profile = get(d.telephony, c.profile),
     agent = get(d.agents, c.agent);
@@ -496,8 +522,34 @@ export function Wizard() {
       access: available(d, t, c.id) ? "Доступен" : "Исключён",
     }));
 
-  function launch() {
+  async function launch() {
     if (errors.some(Boolean)) return;
+    if (mobile) {
+      if (starting || !phoneReady) return;
+      if (!confirm(`Начать реальные звонки с SIM телефона? Контактов в списке — ${audience.length}. Звонки тарифицируются оператором и ElevenLabs.`)) return;
+      setStarting(true);
+      try {
+        const line = await backendApi.mobile();
+        if (!line.ready) throw new Error(line.message);
+        const db = await publishMobileVersion((db) => {
+          const next = { ...c, parallel: 1, serverId: c.id, number: "", contacts: audience.map(t => t.id) };
+          draft(db, next);
+          publish(db, next);
+          get(db.campaigns, c.id).status = "На паузе";
+        });
+        if (!isMobile(config(db, get(db.campaigns, c.id)))) throw new Error("Сервер не подтвердил выбор телефона");
+        const sync = await backendApi.syncCampaignAgent(c.id);
+        if (!sync.synced) throw new Error(sync.message || "Агент не синхронизирован");
+        const started = await backendApi.startDialer(c.id, 1, true);
+        if (!started.enabled) throw new Error("Обзвон остался на паузе");
+        await refreshWorkspace();
+        nav("/telephony?campaign=" + c.id);
+        toast.success("Кампания запущена через телефон");
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Не удалось запустить обзвон");
+      } finally { setStarting(false); }
+      return;
+    }
     const ok = change((db) => {
       draft(db, c);
       publish(db, { ...c, number: c.number || profile.name, contacts: audience.map((t) => t.id) });
@@ -671,17 +723,18 @@ export function Wizard() {
           )}
           {i === 6 && (
             <>
-              <article className="launch-summary"><b>Симуляция {c.telephonyProvider === "asterisk" ? "Своя АТС Asterisk" : c.useVoximplant ? "Номера Voximplant RU" : "Локальная линия"} доступно контактов {audience.length}</b>{errors.some(Boolean) && <button className="err text-left" onClick={() => go(errors.findIndex(Boolean))}>{errors.find(Boolean)}</button>}</article>
+              <article className="launch-summary"><b>{mobile ? "Мой телефон · реальные звонки" : c.telephonyProvider === "asterisk" ? "Своя АТС Asterisk" : c.useVoximplant ? "Номера Voximplant RU" : "Симуляция"} · доступно контактов {audience.length}</b>{errors.some(Boolean) && <button className="err text-left" onClick={() => go(errors.findIndex(Boolean))}>{errors.find(Boolean)}</button>}</article>
               <DeliverySettings
                 c={c}
                 profiles={d.telephony}
                 profile={profile}
                 remote={remote}
+                onMobileReady={setPhoneReady}
                 patch={patch}
               />
               <article>
                 <h2>Готовность к запуску</h2>
-                <p>Симуляция новая версия из черновика {c.name}</p>
+                <p>Новая версия из черновика «{c.name}»</p>
                 <p>
                   {agent.name || "Выберите агента"} {" "}
                   {c.number || (!c.useVoximplant && profile.name) || "Номер не выбран"} {c.zone}
@@ -783,8 +836,8 @@ export function Wizard() {
                 Продолжить
               </B>
             ) : (
-              <B disabled={test || errors.some(Boolean)} onClick={launch}>
-                {c.schedule > zoned(c.zone || "UTC") ? "Запланировать" : "Запустить кампанию"}
+              <B disabled={starting || test || errors.some(Boolean) || (mobile && !phoneReady)} onClick={launch}>
+                {starting ? "Синхронизация…" : c.schedule > zoned(c.zone || "UTC") ? "Запланировать" : mobile ? "Запустить с телефона" : "Запустить кампанию"}
               </B>
             )}
           </div>

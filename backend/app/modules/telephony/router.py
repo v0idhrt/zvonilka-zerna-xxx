@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 
+from app.kernel.local_control import require_local_control
 from app.modules.telephony.contracts import (
     AsteriskCallEventRequest,
     AsteriskDialRequest,
@@ -21,6 +22,24 @@ router = APIRouter(prefix="/api", tags=["telephony"])
 
 def _get_service(request: Request) -> TelephonyService:
     return request.app.state.container.telephony
+
+
+@router.get("/telephony/mobile/status", include_in_schema=False)
+async def mobile_status(request: Request) -> dict[str, Any]:
+    require_local_control(request)
+    return _get_service(request).mobile.status()
+
+
+@router.post("/telephony/mobile/connect", include_in_schema=False)
+async def mobile_connect(request: Request) -> dict[str, Any]:
+    require_local_control(request)
+    return await _get_service(request).mobile.connect()
+
+
+@router.post("/telephony/mobile/disconnect", include_in_schema=False)
+async def mobile_disconnect(request: Request) -> dict[str, Any]:
+    require_local_control(request)
+    return await _get_service(request).mobile.disconnect()
 
 
 @router.post("/telephony/connect")
@@ -52,6 +71,8 @@ async def dial_via_voximplant(
     service: TelephonyService = Depends(_get_service),
 ) -> dict[str, Any]:
     campaign = service.get_campaign(payload.campaign_id)
+    if campaign.delivery.provider == "asterisk_mobile":
+        raise HTTPException(409, "Для этой кампании выбран телефон. Используйте мобильную линию.")
     return await service.dial(payload, campaign)
 
 
@@ -69,6 +90,8 @@ async def dial_via_asterisk(
     service: TelephonyService = Depends(_get_service),
 ) -> dict[str, Any]:
     campaign = service.get_campaign(payload.campaign_id)
+    if campaign.delivery.provider == "asterisk_mobile":
+        raise HTTPException(409, "Для этой кампании выбран телефон. Используйте мобильную линию.")
     return await service.dial_asterisk(payload, campaign)
 
 
@@ -82,18 +105,25 @@ async def hangup_via_asterisk(
 
 @router.post("/telephony/dial")
 async def dial_unified(
+    request: Request,
     payload: UnifiedDialRequest,
     service: TelephonyService = Depends(_get_service),
 ) -> dict[str, Any]:
     campaign = service.get_campaign(payload.campaign_id)
+    if campaign.delivery.provider == "asterisk_mobile":
+        require_local_control(request)
     return await service.dial_unified(payload, campaign)
 
 
 @router.post("/telephony/hangup")
 async def hangup_unified(
+    request: Request,
     payload: UnifiedHangupRequest,
     service: TelephonyService = Depends(_get_service),
 ) -> dict[str, Any]:
+    if payload.attempt_id == service.mobile.active or request.headers.get("x-mobile-control") == "1":
+        require_local_control(request)
+        return await service.mobile.hangup(payload.attempt_id)
     return await service.hangup_unified(payload)
 
 

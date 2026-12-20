@@ -25,6 +25,13 @@
 - `dial_contact(campaign, to, caller_id, supplier_name, lead_source, attempt_id)`
   разрывает зависимость от L4 `telephony`; внедряется через `bind_dial_port`.
 
+## Мобильная очередь (`asterisk_mobile`)
+- Эффективная параллельность всегда `1` (запрос `concurrency=20` клампится).
+- Тики кампании сериализуются per-campaign lock; пауза не перезаписывается старым тиком.
+- `{ok:false, deferred:true, reason:...}` не считается попыткой: контакт и счётчики
+  сохраняются, `skipped_reason`/`last_error` показывают причину.
+- Быстрый вебхук не затирается устаревшим сохранением контакта; id попыток уникальны.
+
 ## Маршруты (`/api/dialer`, 4 пути)
 - `GET /api/dialer/status` — статус всех кампаний.
 - `POST /api/dialer/{campaign_id}/start` — включить обзвон и `concurrency`.

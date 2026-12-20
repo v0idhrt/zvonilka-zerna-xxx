@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 from app.modules.campaigns.public import CampaignConfig, SchemaField
 from app.modules.workspace.domain.constants import (
     AGRO,
+    ASTERISK_MOBILE_PROFILE,
     ASTERISK_PROFILE,
     NEXT_ACTIONS,
     PROFILE,
@@ -29,13 +30,17 @@ from app.modules.workspace.domain.scenario_compiler import (
 
 def resolve_delivery_provider(c: Row, previous: CampaignConfig | None) -> str:
     c_deliv = c.get("delivery") if isinstance(c.get("delivery"), dict) else {}
-    candidates = (c.get("telephonyProvider"), c_deliv.get("provider"), c.get("profile"))
-    if any(value == ASTERISK_PROFILE for value in candidates):
-        return ASTERISK_PROFILE
-    if any(value == PROFILE for value in candidates):
-        return PROFILE
-    if previous is not None and previous.delivery.provider == ASTERISK_PROFILE:
-        return ASTERISK_PROFILE
+    top_level = (c.get("telephonyProvider"), c.get("profile"))
+    nested = (c_deliv.get("provider"),)
+    for candidates in (top_level, nested):
+        if any(value == ASTERISK_MOBILE_PROFILE for value in candidates):
+            return ASTERISK_MOBILE_PROFILE
+        if any(value == ASTERISK_PROFILE for value in candidates):
+            return ASTERISK_PROFILE
+        if any(value == PROFILE for value in candidates):
+            return PROFILE
+    if previous is not None and previous.delivery.provider in {ASTERISK_MOBILE_PROFILE, ASTERISK_PROFILE}:
+        return previous.delivery.provider
     return PROFILE
 
 
@@ -136,6 +141,11 @@ def _compile_delivery(
     delivery = previous.delivery.model_dump() if previous else {}
     provider = resolve_delivery_provider(c, previous)
     profile = index_rows(db["telephony"]).get(provider) or version.get("phone") or {}
+    caller_id = (
+        ""
+        if provider == ASTERISK_MOBILE_PROFILE
+        else c.get("number") or profile.get("name") or default_caller_id
+    )
     zone = c.get("zone") or "Europe/Moscow"
     ZoneInfo(zone)
     c_deliv = c.get("delivery") if isinstance(c.get("delivery"), dict) else {}
@@ -160,7 +170,7 @@ def _compile_delivery(
     )
     delivery.update(
         provider=provider,
-        caller_id=c.get("number") or profile.get("name") or default_caller_id,
+        caller_id=caller_id,
         timezone=zone,
         work_window_start=c.get("start") or "09:00",
         work_window_end=c.get("end") or "20:00",

@@ -13,7 +13,7 @@
   `app.modules.contacts.public` (`ContactRecord`, `ContactsService`),
   `app.modules.calls.public` (`CallRecord`, `CallsService`, `RefusalRecord`, `ToolCallLog`).
 - Порты для изоляции от телефонии и дайлера: `WorkspaceTelephonyPort` (`list_caller_ids`) и `WorkspaceDialerPort` (`get_campaign_state`, `set_campaign_enabled`).
-- Профили телефонии: управляемые `voximplant_ru` (`PROFILE`) и `asterisk` (`ASTERISK_PROFILE`), оба проецируются в `telephony`, а `meta` содержит `telephony_provider` и `asterisk_configured`.
+- Профили телефонии: управляемые `voximplant_ru` (`PROFILE`), `asterisk` (`ASTERISK_PROFILE`) и `asterisk_mobile` (`ASTERISK_MOBILE_PROFILE`, `name='Мой телефон'`, `lines='1'`, пустой `caller_id`, `concurrency=1`), все проецируются в `telephony`, а `meta` содержит `telephony_provider` и `asterisk_configured`. Мобильный профиль не имитирует подключение, его запуск выполняет только явный вызов дайлера.
 - Публичный фасад: `public.py`.
 
 ## Владение JSON

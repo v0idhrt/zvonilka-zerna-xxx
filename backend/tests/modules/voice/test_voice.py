@@ -246,3 +246,14 @@ async def test_router_voices_quota_and_tts_preview(tmp_path: Path) -> None:
         fail_res = await client.post("/api/tts/preview", json={"text": "Здравствуйте", "voice_id": "abcdefghijklmnopqrst"})
         assert tts_requests[-1].url.path == "/v1/text-to-speech/abcdefghijklmnopqrst"
         assert fail_res.status_code == 503 and fail_res.json()["detail"] == "ElevenLabs TTS preview unavailable"
+
+
+def test_mobile_gain_is_applied_to_speech_only() -> None:
+    campaign = build_agro_procurement_campaign()
+    for profile in ("asterisk", "asterisk_mobile"):
+        campaign.delivery.provider = profile
+        config = build_elevenlabs_agent_payload(
+            campaign, "prompt", [], "voice_1", "gpt-6-astra", bg_volume=0.06,
+        )["conversation_config"]
+        assert config["tts"].get("gain_db") == (9 if profile == "asterisk_mobile" else None)
+        assert config["conversation"]["background_sound"]["volume"] == 0.06

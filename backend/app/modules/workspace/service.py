@@ -21,6 +21,7 @@ from app.modules.workspace.domain.campaign_compiler import (
 )
 from app.modules.workspace.domain.constants import (
     ACTIVE_STATUSES,
+    ASTERISK_MOBILE_PROFILE,
     ASTERISK_PROFILE,
     DEFAULT_DIALER_STATE,
     INACTIVE_STATUSES,
@@ -107,13 +108,18 @@ class WorkspaceService:
             "numbers": ",".join(asterisk_numbers), "lines": "10",
             "mode": "live" if health.asterisk_configured else "dry_run",
         }
+        mobile_profile = {
+            "id": ASTERISK_MOBILE_PROFILE, "provider": "Asterisk (Bluetooth-телефон)",
+            "type": "Bluetooth", "status": "Не подключён", "name": "Мой телефон",
+            "numbers": "", "lines": "1", "mode": "dry_run",
+        }
         meta = {
             "elevenlabs_configured": health.elevenlabs_configured,
             "voximplant_configured": health.voximplant_configured,
             "asterisk_configured": health.asterisk_configured,
             "telephony_provider": health.telephony_provider,
         }
-        return [vox_profile, asterisk_profile], meta
+        return [vox_profile, asterisk_profile, mobile_profile], meta
 
     def _build_overlay(self, db: Row, profiles: list[Row], meta: Row) -> Row:
         campaigns = self._campaigns.list_campaigns()
@@ -144,8 +150,11 @@ class WorkspaceService:
                 continue
             c = {**c, "id": row["id"], "name": c.get("name") or row["name"]}
             provider = resolve_delivery_provider(c, previous)
+            mobile = provider == ASTERISK_MOBILE_PROFILE
             default_caller_id = (
-                (settings.asterisk_caller_id or settings.voximplant_caller_id)
+                ""
+                if mobile
+                else (settings.asterisk_caller_id or settings.voximplant_caller_id)
                 if provider == ASTERISK_PROFILE
                 else settings.voximplant_caller_id
             )
@@ -158,7 +167,8 @@ class WorkspaceService:
             compiled_contacts = compile_contacts(
                 camp, c, db, self._contacts.list_contacts(camp.id), voice["refusals"], now_iso=now_iso,
             )
-            plans.append((camp, previous, compiled_contacts, status, int(c.get("parallel") or 1)))
+            concurrency = 1 if mobile else int(c.get("parallel") or 1)
+            plans.append((camp, previous, compiled_contacts, status, concurrency))
         return plans
 
     def _apply_save_plans(self, plans: list[SavePlan]) -> None:
@@ -167,13 +177,26 @@ class WorkspaceService:
                 self._campaigns.create_campaign(camp)
             if compiled_contacts:
                 self._contacts.save_contacts_batch(compiled_contacts)
+            if status not in ACTIVE_STATUSES | INACTIVE_STATUSES:
+                continue
+            mobile = camp.delivery.provider == ASTERISK_MOBILE_PROFILE
             state = self._get_dialer_state(camp.id)
-            enabled = status in ACTIVE_STATUSES
-            if status in ACTIVE_STATUSES | INACTIVE_STATUSES and (
-                enabled != state["enabled"] or state["concurrency"] != max(1, min(20, concurrency))
-            ):
-                if self._dialer_port is not None:
-                    self._dialer_port.set_campaign_enabled(camp.id, enabled, concurrency=concurrency)
+            if mobile:
+                switched = previous is None or previous.delivery.provider != ASTERISK_MOBILE_PROFILE
+                enabled = (
+                    status in ACTIVE_STATUSES
+                    and not switched
+                    and bool(state["enabled"])
+                )
+                concurrency = 1
+            else:
+                enabled = status in ACTIVE_STATUSES
+            target_concurrency = max(1, min(20, concurrency))
+            if (
+                enabled != state["enabled"]
+                or state["concurrency"] != target_concurrency
+            ) and self._dialer_port is not None:
+                self._dialer_port.set_campaign_enabled(camp.id, enabled, concurrency=concurrency)
 
     def _sync_checked_refusals(self, refusal_rows: list[Row]) -> None:
         checked = {r["id"] for r in refusal_rows if r.get("checked")}

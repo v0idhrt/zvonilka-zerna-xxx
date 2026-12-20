@@ -170,12 +170,13 @@ export function webAddress(text: string, allowLocal = false) {
 }
 
 export function delivery(c: CampaignConfig, defaultNumber: string): Delivery {
+  const mobile = c.profile === "asterisk_mobile" || c.telephonyProvider === "asterisk_mobile";
   return {
-    provider:
+    provider: mobile ? "asterisk_mobile" :
       c.telephonyProvider === "asterisk" || c.profile === "asterisk"
         ? "asterisk"
         : "voximplant_ru",
-    caller_id: c.number || defaultNumber,
+    caller_id: mobile ? "" : c.number || defaultNumber,
     timezone: c.zone,
     work_window_start: c.start,
     work_window_end: c.end,
@@ -183,7 +184,7 @@ export function delivery(c: CampaignConfig, defaultNumber: string): Delivery {
     retry_interval_minutes: c.interval,
     silence_hangup_seconds: c.silenceSeconds ?? 8,
     post_call_webhook_url: c.postCallWebhook?.trim() || null,
-    concurrency: c.parallel,
+    concurrency: mobile ? 1 : c.parallel,
   };
 }
 
