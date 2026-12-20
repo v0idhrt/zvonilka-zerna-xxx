@@ -42,17 +42,34 @@ function evidence(d:DB,r:ResultRecord,key:string){
  const index=position?schema(d,r).schema.groups.find(g=>g.id===position.group)?.fields.findIndex(f=>position.item_id+f.id===key):undefined
  const expected=position?.group==='offers'&&index!=null&&index>=0&&index<=2?String(index===2?7:5):src.source
  const match=matches.find(m=>String(m.i)===expected)
- if(match)return {source:String(match.i),text:duration(+match.time)+' '+match.text}
+ if(match)return {...src,source:String(match.i),text:duration(+match.time)+' '+match.text}
+}
+function EvidencePreview({d,r,source,onClose}:{d:DB;r:ResultRecord;source:NonNullable<ReturnType<typeof evidence>>;onClose:()=>void}){
+ const x=d.voice.attempts[r.call],call=get(d.calls,r.call)
+ const apiIndex=source.source.startsWith('api-')?Number(source.source.slice(4)):-1
+ const tool=apiIndex>=0?x?.tools?.[apiIndex]:undefined
+ const found=tool?get(d.voice.tools,tool.tool):undefined,toolName=tool?(found?.id?(found.name||tool.tool):tool.tool):''
+ const step=apiIndex<0?x?.path?.[Number(source.source)]:undefined
+ const message=apiIndex<0&&!step?transcript(call).find((_,i)=>String(i)===source.source):undefined
+ return <article className="stack source-preview" aria-label="Источник значения">
+ <div className="line"><b>Источник</b><Secondary on={onClose}>Скрыть</Secondary></div>
+ <p>{source.text}</p>
+ {tool?<><small>Вызов API {toolName||tool.tool_call_id} · HTTP {tool.status} · {tool.ms} мс</small><pre>{JSON.stringify({name:toolName,...tool},null,2)}</pre></>:step?<div className="info"><small>{duration(step.time)} · {step.question?'Вопрос ИИ':'Реплика'}</small>{step.question&&<p>{step.question}</p>}{step.answer&&<p><b>Контакт:</b> {step.answer}</p>}</div>:message?<div className="info"><small>{duration(+message.time)} · {message.speaker==='Контакт'?'Контакт':'ИИ'}</small><p>{message.text}</p></div>:<small>Полная запись разговора недоступна.</small>}
+ <small>Цитата: «{source.quote}»</small>
+ <Link className="ref" to={link(r.call)}>Открыть разговор в этой вкладке</Link>
+ </article>
 }
 function RecordDetails({r,editable=false,focus=''}:{focus?:string,r:ResultRecord,editable?:boolean}){
  const [reason,note]=useState('')
+ const [openSource,setOpenSource]=useState('')
  const d=useDB(s=>s.d),c=schema(d,r),[copy,put]=useState(()=>structuredClone(r)),[error,fail]=useState('')
  useEffect(()=>{if(focus)document.getElementById('review-'+focus)?.scrollIntoView({block:'center'})},[focus])
  function fields(fs:SchemaField[],values:Values,item=''){
  return <div className="v-fields">{fs.map(f=>{
- const value=values[f.id],source=evidence(d,r,item+f.id)
- return <div id={editable?"review-"+item+f.id:undefined} className={focus===item+f.id?"stack rounded-md bg-muted p-2 ring-1 ring-border":"stack"} key={f.id}>{editable?<Field label={f.name+(f.unit?' '+f.unit:'')} type={f.type==='number'?'number':f.type==='datetime'?'datetime-local':'text'} options={f.type==='enum'?f.options?.split(',').map(s=>s.trim()):f.type==='boolean'?['true','false']:undefined} value={String(value??'')} on={v=>{values[f.id]=parseValue(f,v);put({...copy})}}/>:<><small>{f.name}</small>{source&&value!=null?<a className="ref" href={'#source-'+source.source} onClick={()=>document.getElementById('source-'+source.source)?.scrollIntoView({block:'center'})}>{fmtIfIsoDate(String(value))} {f.unit}</a>:<b>{value==null?'Неизвестно':fmtIfIsoDate(String(value))+' '+(f.unit||'')}</b>}</>}
- {source?<Link target="_blank" rel="noopener" title="Открыть источник в новой вкладке" className="ref" to={link(r.call)+'#source-'+source.source}>{source.text} <ArrowUpRight className="inline-icon" size={16}/></Link>:value!=null&&<small>Источник не подтверждён</small>}</div>
+ const key=item+f.id,value=values[f.id],source=evidence(d,r,key),opened=openSource===key
+ return <div id={editable?"review-"+key:undefined} className={focus===key?"stack rounded-md bg-muted p-2 ring-1 ring-border":"stack"} key={f.id}>{editable?<Field label={f.name+(f.unit?' '+f.unit:'')} type={f.type==='number'?'number':f.type==='datetime'?'datetime-local':'text'} options={f.type==='enum'?f.options?.split(',').map(s=>s.trim()):f.type==='boolean'?['true','false']:undefined} value={String(value??'')} on={v=>{values[f.id]=parseValue(f,v);put({...copy})}}/>:<><small>{f.name}</small>{source&&value!=null?<button type="button" className="ref" aria-expanded={opened} onClick={()=>setOpenSource(opened?'':key)}>{fmtIfIsoDate(String(value))} {f.unit}</button>:<b>{value==null?'Неизвестно':fmtIfIsoDate(String(value))+' '+(f.unit||'')}</b>}</>}
+ {source?<button type="button" className="ref" aria-expanded={opened} title="Показать источник" onClick={()=>setOpenSource(opened?'':key)}>{source.text}</button>:value!=null&&<small>Источник не подтверждён</small>}
+ {source&&opened&&<EvidencePreview d={d} r={r} source={source} onClose={()=>setOpenSource('')}/>}</div>
  })}</div>
  }
  return <div className="stack">{fields(c.schema.fields,copy.values)}
@@ -100,7 +117,7 @@ function Refusals({id}:{id:string}){
  <article>{item.quote||'Нет подтверждённой цитаты'}</article>
  {call?.recordingUrl?<audio controls preload="none" src={call.recordingUrl}/>:<small>Оригинальная запись недоступна</small>}
  {call&&<details><DisclosureSummary>Транскрипт</DisclosureSummary>{path?path.map((step,i)=><p key={i}>{duration(step.time)} {step.question} — {step.answer}</p>):transcript(call).map(m=><p key={m.id}>{duration(+m.time)} {m.text}</p>)}</details>}
- <Link target="_blank" rel="noopener" className="ref" to={link(item.call)}>Открыть разговор <ArrowUpRight className="inline-icon" size={16}/></Link>
+ <Link className="ref" to={link(item.call)}>Открыть разговор <ArrowUpRight className="inline-icon" size={16}/></Link>
  <small>Проверка не меняет ограничения на звонки.</small>
  <div className="row">
  {!item.checked&&<B onClick={()=>{change(db=>Object.assign(db.voice.refusals.find(f=>f.id===item.id)!,{checked:'Проверено '+fmt(date())}));if(useDB.getState().backendOnline)void backendApi.reviewRefusal(item.id,"confirmed_stop").catch(()=>{})}}>Отметить как проверенное</B>}
@@ -210,7 +227,7 @@ export function Results(){
  <b>{t.name}</b><small>{t.phone}</small><span>{label(a.next)}{q&&' '+fmt(q.due)}</span>
  </button>
  })}</div></section>)}</div></>}
- {r&&<Panel side title={contact(d,r.contact).name} close={()=>{highlight('');select('')}}><Link className="ref" target="_blank" rel="noopener" to={link(r.call)}>Открыть разговор и источники <ArrowUpRight className="inline-icon" size={16}/></Link><Info data={{Соединение:label(axes(d,get(d.calls,r.call)).technical),Этап:schema(d,r).funnel.find(f=>f.id===r.stage)?.name||"—",Далее:label(r.next),Отказ:label(r.decision)}}/><RecordDetails key={r.id} focus={focus} r={r} editable/><h3>История звонков</h3>{d.calls.filter(a=>a.campaign===id&&a.contact===r.contact).map(a=><Ref k="calls" key={a.id} id={a.id} label={fmt(a.created)+' '+a.status}/>)}</Panel>}</div>
+ {r&&<Panel side title={contact(d,r.contact).name} close={()=>{highlight('');select('')}}><Link className="ref" to={link(r.call)}>Открыть разговор и источники <ArrowUpRight className="inline-icon" size={16}/></Link><Info data={{Соединение:label(axes(d,get(d.calls,r.call)).technical),Этап:schema(d,r).funnel.find(f=>f.id===r.stage)?.name||"—",Далее:label(r.next),Отказ:label(r.decision)}}/><RecordDetails key={r.id} focus={focus} r={r} editable/><h3>История звонков</h3>{d.calls.filter(a=>a.campaign===id&&a.contact===r.contact).map(a=><Ref k="calls" key={a.id} id={a.id} label={fmt(a.created)+' '+a.status}/>)}</Panel>}</div>
 }
 function axes(d:DB,a:Row){
  const x=d.voice.attempts[a.id],c=version(d,a.version)?.config||config(d,get(d.campaigns,a.campaign))
