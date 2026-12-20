@@ -44,32 +44,15 @@ function evidence(d:DB,r:ResultRecord,key:string){
  const match=matches.find(m=>String(m.i)===expected)
  if(match)return {...src,source:String(match.i),text:duration(+match.time)+' '+match.text}
 }
-function EvidencePreview({d,r,source,onClose}:{d:DB;r:ResultRecord;source:NonNullable<ReturnType<typeof evidence>>;onClose:()=>void}){
- const x=d.voice.attempts[r.call],call=get(d.calls,r.call)
- const apiIndex=source.source.startsWith('api-')?Number(source.source.slice(4)):-1
- const tool=apiIndex>=0?x?.tools?.[apiIndex]:undefined
- const found=tool?get(d.voice.tools,tool.tool):undefined,toolName=tool?(found?.id?(found.name||tool.tool):tool.tool):''
- const step=apiIndex<0?x?.path?.[Number(source.source)]:undefined
- const message=apiIndex<0&&!step?transcript(call).find((_,i)=>String(i)===source.source):undefined
- return <article className="stack source-preview" aria-label="Источник значения">
- <div className="line"><b>Источник</b><Secondary on={onClose}>Скрыть</Secondary></div>
- <p>{source.text}</p>
- {tool?<><small>Вызов API {toolName||tool.tool_call_id} · HTTP {tool.status} · {tool.ms} мс</small><pre>{JSON.stringify({name:toolName,...tool},null,2)}</pre></>:step?<div className="info"><small>{duration(step.time)} · {step.question?'Вопрос ИИ':'Реплика'}</small>{step.question&&<p>{step.question}</p>}{step.answer&&<p><b>Контакт:</b> {step.answer}</p>}</div>:message?<div className="info"><small>{duration(+message.time)} · {message.speaker==='Контакт'?'Контакт':'ИИ'}</small><p>{message.text}</p></div>:<small>Полная запись разговора недоступна.</small>}
- <small>Цитата: «{source.quote}»</small>
- <Link className="ref" to={link(r.call)}>Открыть разговор в этой вкладке</Link>
- </article>
-}
 function RecordDetails({r,editable=false,focus=''}:{focus?:string,r:ResultRecord,editable?:boolean}){
  const [reason,note]=useState('')
- const [openSource,setOpenSource]=useState('')
  const d=useDB(s=>s.d),c=schema(d,r),[copy,put]=useState(()=>structuredClone(r)),[error,fail]=useState('')
  useEffect(()=>{if(focus)document.getElementById('review-'+focus)?.scrollIntoView({block:'center'})},[focus])
  function fields(fs:SchemaField[],values:Values,item=''){
  return <div className="v-fields">{fs.map(f=>{
- const key=item+f.id,value=values[f.id],source=evidence(d,r,key),opened=openSource===key
- return <div id={editable?"review-"+key:undefined} className={focus===key?"stack rounded-md bg-muted p-2 ring-1 ring-border":"stack"} key={f.id}>{editable?<Field label={f.name+(f.unit?' '+f.unit:'')} type={f.type==='number'?'number':f.type==='datetime'?'datetime-local':'text'} options={f.type==='enum'?f.options?.split(',').map(s=>s.trim()):f.type==='boolean'?['true','false']:undefined} value={String(value??'')} on={v=>{values[f.id]=parseValue(f,v);put({...copy})}}/>:<><small>{f.name}</small>{source&&value!=null?<button type="button" className="ref" aria-expanded={opened} onClick={()=>setOpenSource(opened?'':key)}>{fmtIfIsoDate(String(value))} {f.unit}</button>:<b>{value==null?'Неизвестно':fmtIfIsoDate(String(value))+' '+(f.unit||'')}</b>}</>}
- {source?<button type="button" className="ref" aria-expanded={opened} title="Показать источник" onClick={()=>setOpenSource(opened?'':key)}>{source.text}</button>:value!=null&&<small>Источник не подтверждён</small>}
- {source&&opened&&<EvidencePreview d={d} r={r} source={source} onClose={()=>setOpenSource('')}/>}</div>
+ const key=item+f.id,value=values[f.id],source=evidence(d,r,key),href=source?link(r.call)+'#source-'+source.source:''
+ return <div id={editable?"review-"+key:undefined} className={focus===key?"stack rounded-md bg-muted p-2 ring-1 ring-border":"stack"} key={f.id}>{editable?<Field label={f.name+(f.unit?' '+f.unit:'')} type={f.type==='number'?'number':f.type==='datetime'?'datetime-local':'text'} options={f.type==='enum'?f.options?.split(',').map(s=>s.trim()):f.type==='boolean'?['true','false']:undefined} value={String(value??'')} on={v=>{values[f.id]=parseValue(f,v);put({...copy})}}/>:<><small>{f.name}</small>{source&&value!=null?<Link className="ref" to={href}>{fmtIfIsoDate(String(value))} {f.unit}</Link>:<b>{value==null?'Неизвестно':fmtIfIsoDate(String(value))+' '+(f.unit||'')}</b>}</>}
+ {source?<Link className="ref" to={href}>{source.text}</Link>:value!=null&&<small>Источник не подтверждён</small>}</div>
  })}</div>
  }
  return <div className="stack">{fields(c.schema.fields,copy.values)}
