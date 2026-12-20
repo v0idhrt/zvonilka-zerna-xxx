@@ -1,0 +1,25 @@
+; ============================================================================
+; Zvonilka — минимальная конфигурация Asterisk REST Interface (ARI)
+;
+; Скопируйте файл в ./config/ari.conf.
+; Пользователь [zvonilka] используется:
+;   - бэкендом Zvonilka (backend/.env: ASTERISK_ARI_USERNAME / ASTERISK_ARI_PASSWORD)
+;   - мостом ari_elevenlabs_bridge.js (те же переменные или asterisk/.env)
+;
+; Обязательно замените пароль и продублируйте его в asterisk/.env
+; (ASTERISK_ARI_PASSWORD) и в настройках бэкенда.
+; ============================================================================
+
+[general]
+enabled = yes
+; Форматировать JSON-ответы ARI для удобной отладки
+pretty = yes
+; Разрешить подключение из браузера/моста с любого origin (ARI слушает
+; только локально/в доверенной сети — ограничьте доступ файрволом).
+allowed_origins = *
+
+[zvonilka]
+type = user
+read_only = no
+password = change-me-ari-password
+password_format = plain

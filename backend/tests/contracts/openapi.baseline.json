@@ -1,0 +1,6436 @@
+{
+  "components": {
+    "schemas": {
+      "AsteriskCallEventRequest": {
+        "properties": {
+          "attempt_id": {
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "campaign_id": {
+            "default": "agro-procurement-default",
+            "title": "Campaign Id",
+            "type": "string"
+          },
+          "cause": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cause"
+          },
+          "cause_txt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cause Txt"
+          },
+          "channel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Id"
+          },
+          "elevenlabs_conversation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevenlabs Conversation Id"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_type": {
+            "enum": [
+              "dialing",
+              "ringing",
+              "answered",
+              "busy",
+              "no_answer",
+              "rejected",
+              "failed",
+              "completed",
+              "silence_timeout"
+            ],
+            "title": "Event Type",
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "title": "Metadata",
+            "type": "object"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "recording_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recording Url"
+          },
+          "transcript": {
+            "items": {
+              "$ref": "#/components/schemas/TranscriptTurn"
+            },
+            "title": "Transcript",
+            "type": "array"
+          }
+        },
+        "required": [
+          "event_id",
+          "attempt_id",
+          "event_type"
+        ],
+        "title": "AsteriskCallEventRequest",
+        "type": "object"
+      },
+      "AsteriskDialRequest": {
+        "properties": {
+          "allow_stop_list_override": {
+            "default": false,
+            "title": "Allow Stop List Override",
+            "type": "boolean"
+          },
+          "attempt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt Id"
+          },
+          "caller_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caller Id"
+          },
+          "campaign_id": {
+            "default": "agro-procurement-default",
+            "title": "Campaign Id",
+            "type": "string"
+          },
+          "endpoint_override": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endpoint Override"
+          },
+          "lead_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Source"
+          },
+          "supplier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name"
+          },
+          "to": {
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "to"
+        ],
+        "title": "AsteriskDialRequest",
+        "type": "object"
+      },
+      "AsteriskHangupRequest": {
+        "properties": {
+          "attempt_id": {
+            "default": "",
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "call_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Id"
+          },
+          "channel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Id"
+          },
+          "reason": {
+            "default": "operator_hangup",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "title": "AsteriskHangupRequest",
+        "type": "object"
+      },
+      "Body_upload_kb_document_api_campaigns__campaign_id__kb_upload_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_kb_document_api_campaigns__campaign_id__kb_upload_post",
+        "type": "object"
+      },
+      "CSVImportResponse": {
+        "properties": {
+          "duplicates_skipped": {
+            "title": "Duplicates Skipped",
+            "type": "integer"
+          },
+          "imported": {
+            "items": {
+              "$ref": "#/components/schemas/ContactRecord"
+            },
+            "title": "Imported",
+            "type": "array"
+          },
+          "invalid_skipped": {
+            "title": "Invalid Skipped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "imported",
+          "duplicates_skipped",
+          "invalid_skipped"
+        ],
+        "title": "CSVImportResponse",
+        "type": "object"
+      },
+      "CallAxes": {
+        "properties": {
+          "funnel_stage": {
+            "default": "",
+            "title": "Funnel Stage",
+            "type": "string"
+          },
+          "next_action": {
+            "default": "complete",
+            "enum": [
+              "complete",
+              "retry",
+              "callback_evening",
+              "schedule_date",
+              "manager_review"
+            ],
+            "title": "Next Action",
+            "type": "string"
+          },
+          "refusal_status": {
+            "default": "active",
+            "enum": [
+              "active",
+              "refused_non_target",
+              "refused_do_not_call"
+            ],
+            "title": "Refusal Status",
+            "type": "string"
+          },
+          "tech_status": {
+            "default": "queued",
+            "enum": [
+              "queued",
+              "dialing",
+              "ringing",
+              "answered",
+              "busy",
+              "no_answer",
+              "rejected",
+              "failed"
+            ],
+            "title": "Tech Status",
+            "type": "string"
+          }
+        },
+        "title": "CallAxes",
+        "type": "object"
+      },
+      "CallCompleteRequest": {
+        "properties": {
+          "elevenlabs_conversation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevenlabs Conversation Id"
+          },
+          "recording_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recording Url"
+          },
+          "tech_status": {
+            "default": "answered",
+            "enum": [
+              "queued",
+              "dialing",
+              "ringing",
+              "answered",
+              "busy",
+              "no_answer",
+              "rejected",
+              "failed"
+            ],
+            "title": "Tech Status",
+            "type": "string"
+          },
+          "transcript": {
+            "items": {
+              "$ref": "#/components/schemas/TranscriptTurn"
+            },
+            "title": "Transcript",
+            "type": "array"
+          }
+        },
+        "title": "CallCompleteRequest",
+        "type": "object"
+      },
+      "CallRecord": {
+        "properties": {
+          "attempt_id": {
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "axes": {
+            "$ref": "#/components/schemas/CallAxes"
+          },
+          "callback_scheduled_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Callback Scheduled At"
+          },
+          "callback_scheduled_at_iso": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Callback Scheduled At Iso"
+          },
+          "campaign_id": {
+            "title": "Campaign Id",
+            "type": "string"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "elevenlabs_conversation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevenlabs Conversation Id"
+          },
+          "extracted_fields": {
+            "additionalProperties": true,
+            "title": "Extracted Fields",
+            "type": "object"
+          },
+          "items": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "phone": {
+            "title": "Phone",
+            "type": "string"
+          },
+          "post_call_webhook_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post Call Webhook Status"
+          },
+          "provenance": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ProvenanceEntry"
+            },
+            "title": "Provenance",
+            "type": "object"
+          },
+          "recording_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recording Url"
+          },
+          "refusal_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refusal Reason"
+          },
+          "tool_calls": {
+            "items": {
+              "$ref": "#/components/schemas/ToolCallLog"
+            },
+            "title": "Tool Calls",
+            "type": "array"
+          },
+          "transcript": {
+            "items": {
+              "$ref": "#/components/schemas/TranscriptTurn"
+            },
+            "title": "Transcript",
+            "type": "array"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "campaign_id",
+          "phone",
+          "created_at"
+        ],
+        "title": "CallRecord",
+        "type": "object"
+      },
+      "CallSimulateRequest": {
+        "properties": {
+          "campaign_id": {
+            "default": "agro-procurement-default",
+            "title": "Campaign Id",
+            "type": "string"
+          },
+          "scenario": {
+            "default": "agro_multi_item_correction",
+            "enum": [
+              "agro_multi_item_correction",
+              "slot_conflict_409",
+              "refusal_do_not_call",
+              "callback_evening"
+            ],
+            "title": "Scenario",
+            "type": "string"
+          }
+        },
+        "title": "CallSimulateRequest",
+        "type": "object"
+      },
+      "CampaignConfig": {
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ExternalActionConfig"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/DeliveryConfig"
+          },
+          "dialog_kb": {
+            "$ref": "#/components/schemas/DialogKBConfig"
+          },
+          "elevenlabs_agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevenlabs Agent Id"
+          },
+          "funnel_rules": {
+            "$ref": "#/components/schemas/FunnelRulesConfig"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_synced_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Synced At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "schema_config": {
+            "$ref": "#/components/schemas/SchemaConfig"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "dialog_kb",
+          "schema_config",
+          "funnel_rules"
+        ],
+        "title": "CampaignConfig",
+        "type": "object"
+      },
+      "ContactRecord": {
+        "properties": {
+          "axes": {
+            "$ref": "#/components/schemas/CallAxes"
+          },
+          "callback_crop": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Callback Crop"
+          },
+          "campaign_id": {
+            "default": "agro-procurement-default",
+            "title": "Campaign Id",
+            "type": "string"
+          },
+          "contact_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Name"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "dialer_eligible": {
+            "default": true,
+            "title": "Dialer Eligible",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_attempt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Attempt Id"
+          },
+          "lead_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Source"
+          },
+          "next_call_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Call At"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "phone": {
+            "title": "Phone",
+            "type": "string"
+          },
+          "raw_phone": {
+            "title": "Raw Phone",
+            "type": "string"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "retry_count": {
+            "default": 0,
+            "title": "Retry Count",
+            "type": "integer"
+          },
+          "supplier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name"
+          },
+          "supplier_name_stress": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name Stress"
+          },
+          "touch_count": {
+            "default": 0,
+            "title": "Touch Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "phone",
+          "raw_phone",
+          "created_at"
+        ],
+        "title": "ContactRecord",
+        "type": "object"
+      },
+      "CredentialsUpdateRequest": {
+        "properties": {
+          "asterisk_ari_password": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asterisk Ari Password"
+          },
+          "asterisk_ari_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asterisk Ari Url"
+          },
+          "asterisk_ari_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asterisk Ari Username"
+          },
+          "asterisk_caller_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asterisk Caller Id"
+          },
+          "asterisk_context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asterisk Context"
+          },
+          "asterisk_endpoint_template": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asterisk Endpoint Template"
+          },
+          "asterisk_sip_trunk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asterisk Sip Trunk"
+          },
+          "asterisk_stasis_app": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asterisk Stasis App"
+          },
+          "elevenlabs_api_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevenlabs Api Key"
+          },
+          "elevenlabs_bg_sound": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevenlabs Bg Sound"
+          },
+          "elevenlabs_bg_volume": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevenlabs Bg Volume"
+          },
+          "elevenlabs_filter_preset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevenlabs Filter Preset"
+          },
+          "elevenlabs_llm_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevenlabs Llm Model"
+          },
+          "elevenlabs_room_reverb": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevenlabs Room Reverb"
+          },
+          "elevenlabs_tts_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevenlabs Tts Model"
+          },
+          "elevenlabs_tts_speed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevenlabs Tts Speed"
+          },
+          "elevenlabs_tts_stability": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevenlabs Tts Stability"
+          },
+          "elevenlabs_voice_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevenlabs Voice Id"
+          },
+          "postcall_llm_api_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postcall Llm Api Key"
+          },
+          "postcall_llm_base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postcall Llm Base Url"
+          },
+          "postcall_llm_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postcall Llm Model"
+          },
+          "public_webhook_base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Webhook Base Url"
+          },
+          "smtp_from_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp From Email"
+          },
+          "smtp_host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Host"
+          },
+          "smtp_password": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Password"
+          },
+          "smtp_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Port"
+          },
+          "smtp_user": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp User"
+          },
+          "telegram_api_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Api Hash"
+          },
+          "telegram_api_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Api Id"
+          },
+          "telegram_bot_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Bot Token"
+          },
+          "telegram_channel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Channel Id"
+          },
+          "telegram_default_chat_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Default Chat Id"
+          },
+          "telegram_gateway_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Gateway Token"
+          },
+          "telegram_gateway_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Gateway Url"
+          },
+          "telegram_session_string": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Session String"
+          },
+          "telephony_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telephony Provider"
+          },
+          "voximplant_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voximplant Account Id"
+          },
+          "voximplant_api_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voximplant Api Key"
+          },
+          "voximplant_application_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voximplant Application Id"
+          },
+          "voximplant_caller_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voximplant Caller Id"
+          },
+          "voximplant_rule_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voximplant Rule Id"
+          },
+          "whatsapp_api_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Api Token"
+          },
+          "whatsapp_api_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Api Url"
+          },
+          "whatsapp_instance_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Instance Id"
+          },
+          "whatsapp_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Provider"
+          }
+        },
+        "title": "CredentialsUpdateRequest",
+        "type": "object"
+      },
+      "DeliveryConfig": {
+        "properties": {
+          "caller_id": {
+            "default": "+74950000000",
+            "title": "Caller Id",
+            "type": "string"
+          },
+          "max_retries": {
+            "default": 3,
+            "title": "Max Retries",
+            "type": "integer"
+          },
+          "messaging_profile_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messaging Profile Id"
+          },
+          "post_call_webhook_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post Call Webhook Url"
+          },
+          "provider": {
+            "default": "voximplant_ru",
+            "title": "Provider",
+            "type": "string"
+          },
+          "retry_interval_minutes": {
+            "default": 30,
+            "title": "Retry Interval Minutes",
+            "type": "integer"
+          },
+          "silence_hangup_seconds": {
+            "default": 8,
+            "title": "Silence Hangup Seconds",
+            "type": "integer"
+          },
+          "timezone": {
+            "default": "Europe/Moscow",
+            "title": "Timezone",
+            "type": "string"
+          },
+          "work_window_end": {
+            "default": "20:00",
+            "title": "Work Window End",
+            "type": "string"
+          },
+          "work_window_start": {
+            "default": "09:00",
+            "title": "Work Window Start",
+            "type": "string"
+          }
+        },
+        "title": "DeliveryConfig",
+        "type": "object"
+      },
+      "DialerStartRequest": {
+        "properties": {
+          "concurrency": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concurrency"
+          }
+        },
+        "title": "DialerStartRequest",
+        "type": "object"
+      },
+      "DialerTickRequest": {
+        "properties": {
+          "force_ignore_window": {
+            "default": false,
+            "title": "Force Ignore Window",
+            "type": "boolean"
+          },
+          "max_calls": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Calls"
+          }
+        },
+        "title": "DialerTickRequest",
+        "type": "object"
+      },
+      "DialogKBConfig": {
+        "properties": {
+          "agent_name": {
+            "title": "Agent Name",
+            "type": "string"
+          },
+          "company_name": {
+            "title": "Company Name",
+            "type": "string"
+          },
+          "first_message": {
+            "title": "First Message",
+            "type": "string"
+          },
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "kb_documents": {
+            "items": {
+              "$ref": "#/components/schemas/KBDocument"
+            },
+            "title": "Kb Documents",
+            "type": "array"
+          },
+          "messaging_profile_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messaging Profile Id"
+          },
+          "objection_handlers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Objection Handlers",
+            "type": "object"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "script_guidelines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Script Guidelines",
+            "type": "array"
+          },
+          "tts_speed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tts Speed"
+          },
+          "voice_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Id"
+          }
+        },
+        "required": [
+          "agent_name",
+          "company_name",
+          "role",
+          "goal",
+          "first_message"
+        ],
+        "title": "DialogKBConfig",
+        "type": "object"
+      },
+      "ElevatorReserveRequest": {
+        "properties": {
+          "crop": {
+            "title": "Crop",
+            "type": "string"
+          },
+          "simulate_conflict": {
+            "default": false,
+            "title": "Simulate Conflict",
+            "type": "boolean"
+          },
+          "simulate_slow_ms": {
+            "default": 0,
+            "title": "Simulate Slow Ms",
+            "type": "integer"
+          },
+          "slot_time": {
+            "title": "Slot Time",
+            "type": "string"
+          },
+          "supplier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name"
+          },
+          "volume_tons": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Tons"
+          }
+        },
+        "required": [
+          "crop",
+          "slot_time"
+        ],
+        "title": "ElevatorReserveRequest",
+        "type": "object"
+      },
+      "ExternalActionConfig": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "object"
+          },
+          "kind": {
+            "default": "read",
+            "enum": [
+              "read",
+              "write"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "method": {
+            "default": "GET",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "parameters_schema": {
+            "additionalProperties": true,
+            "title": "Parameters Schema",
+            "type": "object"
+          },
+          "timeout_ms": {
+            "default": 3000,
+            "title": "Timeout Ms",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "use_idempotency_key": {
+            "default": false,
+            "title": "Use Idempotency Key",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "url"
+        ],
+        "title": "ExternalActionConfig",
+        "type": "object"
+      },
+      "FollowupMessageRecord": {
+        "properties": {
+          "attempt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt Id"
+          },
+          "campaign_id": {
+            "default": "agro-procurement-default",
+            "title": "Campaign Id",
+            "type": "string"
+          },
+          "channel": {
+            "enum": [
+              "telegram",
+              "whatsapp",
+              "email"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "messaging_profile_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messaging Profile Id"
+          },
+          "normalized_recipient": {
+            "title": "Normalized Recipient",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "provider_message_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Message Id"
+          },
+          "raw_recipient": {
+            "title": "Raw Recipient",
+            "type": "string"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "status": {
+            "enum": [
+              "sent",
+              "queued_no_credentials",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          }
+        },
+        "required": [
+          "id",
+          "channel",
+          "raw_recipient",
+          "normalized_recipient",
+          "message",
+          "status",
+          "provider",
+          "created_at"
+        ],
+        "title": "FollowupMessageRecord",
+        "type": "object"
+      },
+      "FunnelCondition": {
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "mode": {
+            "default": "",
+            "title": "Mode",
+            "type": "string"
+          },
+          "op": {
+            "title": "Op",
+            "type": "string"
+          },
+          "value": {
+            "default": "",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "op"
+        ],
+        "title": "FunnelCondition",
+        "type": "object"
+      },
+      "FunnelRule": {
+        "properties": {
+          "condition": {
+            "title": "Condition",
+            "type": "string"
+          },
+          "conditions": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/FunnelCondition"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conditions"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "refused_non_target",
+                  "refused_do_not_call"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "join": {
+            "default": "AND",
+            "enum": [
+              "AND",
+              "OR"
+            ],
+            "title": "Join",
+            "type": "string"
+          },
+          "next_action": {
+            "default": "manager_review",
+            "enum": [
+              "complete",
+              "retry",
+              "callback_evening",
+              "schedule_date",
+              "manager_review"
+            ],
+            "title": "Next Action",
+            "type": "string"
+          },
+          "target_stage": {
+            "title": "Target Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "description",
+          "condition",
+          "target_stage"
+        ],
+        "title": "FunnelRule",
+        "type": "object"
+      },
+      "FunnelRulesConfig": {
+        "properties": {
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/FunnelRule"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "stages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Stages",
+            "type": "array"
+          }
+        },
+        "title": "FunnelRulesConfig",
+        "type": "object"
+      },
+      "HTTPToolTest": {
+        "properties": {
+          "body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "headers": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headers"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          },
+          "method": {
+            "default": "GET",
+            "title": "Method",
+            "type": "string"
+          },
+          "mock_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mock Code"
+          },
+          "mock_response": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mock Response"
+          },
+          "mode": {
+            "default": "Чтение",
+            "title": "Mode",
+            "type": "string"
+          },
+          "parameters": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameters"
+          },
+          "query": {
+            "default": "",
+            "title": "Query",
+            "type": "string"
+          },
+          "replacement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replacement"
+          },
+          "timeout_ms": {
+            "default": 3000,
+            "title": "Timeout Ms",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "HTTPToolTest",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "properties": {
+          "asterisk_configured": {
+            "default": false,
+            "title": "Asterisk Configured",
+            "type": "boolean"
+          },
+          "elevenlabs_bg_sound": {
+            "default": "office1",
+            "title": "Elevenlabs Bg Sound",
+            "type": "string"
+          },
+          "elevenlabs_bg_volume": {
+            "default": 0.09,
+            "title": "Elevenlabs Bg Volume",
+            "type": "number"
+          },
+          "elevenlabs_configured": {
+            "title": "Elevenlabs Configured",
+            "type": "boolean"
+          },
+          "elevenlabs_filter_preset": {
+            "default": "bright_phone",
+            "title": "Elevenlabs Filter Preset",
+            "type": "string"
+          },
+          "elevenlabs_llm_model": {
+            "title": "Elevenlabs Llm Model",
+            "type": "string"
+          },
+          "elevenlabs_tts_model": {
+            "default": "eleven_v4_turbo",
+            "title": "Elevenlabs Tts Model",
+            "type": "string"
+          },
+          "elevenlabs_tts_speed": {
+            "default": 1.03,
+            "title": "Elevenlabs Tts Speed",
+            "type": "number"
+          },
+          "elevenlabs_voice_id": {
+            "title": "Elevenlabs Voice Id",
+            "type": "string"
+          },
+          "email_configured": {
+            "default": false,
+            "title": "Email Configured",
+            "type": "boolean"
+          },
+          "postcall_llm_configured": {
+            "title": "Postcall Llm Configured",
+            "type": "boolean"
+          },
+          "status": {
+            "default": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "telegram_configured": {
+            "default": false,
+            "title": "Telegram Configured",
+            "type": "boolean"
+          },
+          "telephony_provider": {
+            "default": "voximplant_ru",
+            "title": "Telephony Provider",
+            "type": "string"
+          },
+          "voximplant_configured": {
+            "title": "Voximplant Configured",
+            "type": "boolean"
+          },
+          "whatsapp_configured": {
+            "default": false,
+            "title": "Whatsapp Configured",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "elevenlabs_configured",
+          "elevenlabs_voice_id",
+          "elevenlabs_llm_model",
+          "voximplant_configured",
+          "postcall_llm_configured"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "ItemsTableSchema": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/SchemaField"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "label": {
+            "default": "Товарные позиции (1:N)",
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "default": "offers",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "title": "ItemsTableSchema",
+        "type": "object"
+      },
+      "KBDocument": {
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "format": {
+            "default": "markdown",
+            "enum": [
+              "markdown",
+              "csv",
+              "json",
+              "text"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "content"
+        ],
+        "title": "KBDocument",
+        "type": "object"
+      },
+      "MessengerAccountProfilePublic": {
+        "description": "Safe public representation of a per-manager profile without leaking raw secrets/sessions.",
+        "properties": {
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "created_at": {
+            "default": "",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email_configured": {
+            "title": "Email Configured",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "smtp_from_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp From Email"
+          },
+          "smtp_host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Host"
+          },
+          "smtp_port": {
+            "default": 465,
+            "title": "Smtp Port",
+            "type": "integer"
+          },
+          "smtp_user": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp User"
+          },
+          "telegram_configured": {
+            "title": "Telegram Configured",
+            "type": "boolean"
+          },
+          "telegram_default_chat_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Default Chat Id"
+          },
+          "telegram_mode": {
+            "title": "Telegram Mode",
+            "type": "string"
+          },
+          "updated_at": {
+            "default": "",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "whatsapp_api_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Api Url"
+          },
+          "whatsapp_configured": {
+            "title": "Whatsapp Configured",
+            "type": "boolean"
+          },
+          "whatsapp_instance_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Instance Id"
+          },
+          "whatsapp_provider": {
+            "default": "green_api",
+            "title": "Whatsapp Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "telegram_configured",
+          "telegram_mode",
+          "whatsapp_configured",
+          "email_configured"
+        ],
+        "title": "MessengerAccountProfilePublic",
+        "type": "object"
+      },
+      "MessengerAccountProfileUpsert": {
+        "properties": {
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "smtp_from_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp From Email"
+          },
+          "smtp_host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Host"
+          },
+          "smtp_password": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Password"
+          },
+          "smtp_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Port"
+          },
+          "smtp_user": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp User"
+          },
+          "telegram_api_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Api Hash"
+          },
+          "telegram_api_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Api Id"
+          },
+          "telegram_bot_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Bot Token"
+          },
+          "telegram_channel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Channel Id"
+          },
+          "telegram_default_chat_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Default Chat Id"
+          },
+          "telegram_gateway_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Gateway Token"
+          },
+          "telegram_gateway_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Gateway Url"
+          },
+          "telegram_session_string": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Session String"
+          },
+          "whatsapp_api_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Api Token"
+          },
+          "whatsapp_api_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Api Url"
+          },
+          "whatsapp_instance_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Instance Id"
+          },
+          "whatsapp_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp Provider"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "MessengerAccountProfileUpsert",
+        "type": "object"
+      },
+      "ProvenanceEntry": {
+        "properties": {
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "source_type": {
+            "enum": [
+              "transcript_quote",
+              "tool_call"
+            ],
+            "title": "Source Type",
+            "type": "string"
+          },
+          "timestamp_sec": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp Sec"
+          },
+          "tool_call_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Call Id"
+          }
+        },
+        "required": [
+          "source_type"
+        ],
+        "title": "ProvenanceEntry",
+        "type": "object"
+      },
+      "RefusalRecord": {
+        "properties": {
+          "attempt_id": {
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "auto_dial_paused": {
+            "default": true,
+            "title": "Auto Dial Paused",
+            "type": "boolean"
+          },
+          "axes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CallAxes"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "campaign_id": {
+            "title": "Campaign Id",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "extracted_fields": {
+            "additionalProperties": true,
+            "title": "Extracted Fields",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "manager_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Note"
+          },
+          "phone": {
+            "title": "Phone",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "recording_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recording Url"
+          },
+          "refusal_category": {
+            "enum": [
+              "Нецелевой",
+              "Не звоните"
+            ],
+            "title": "Refusal Category",
+            "type": "string"
+          },
+          "refusal_reason": {
+            "title": "Refusal Reason",
+            "type": "string"
+          },
+          "refusal_status": {
+            "enum": [
+              "refused_non_target",
+              "refused_do_not_call"
+            ],
+            "title": "Refusal Status",
+            "type": "string"
+          },
+          "review_status": {
+            "default": "pending",
+            "enum": [
+              "pending",
+              "confirmed_stop",
+              "returned_to_queue"
+            ],
+            "title": "Review Status",
+            "type": "string"
+          },
+          "supplier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name"
+          },
+          "transcript": {
+            "items": {
+              "$ref": "#/components/schemas/TranscriptTurn"
+            },
+            "title": "Transcript",
+            "type": "array"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "id",
+          "attempt_id",
+          "campaign_id",
+          "phone",
+          "refusal_status",
+          "refusal_category",
+          "refusal_reason",
+          "created_at"
+        ],
+        "title": "RefusalRecord",
+        "type": "object"
+      },
+      "RefusalReviewRequest": {
+        "properties": {
+          "manager_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Note"
+          },
+          "review_status": {
+            "enum": [
+              "pending",
+              "confirmed_stop",
+              "returned_to_queue"
+            ],
+            "title": "Review Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "review_status"
+        ],
+        "title": "RefusalReviewRequest",
+        "type": "object"
+      },
+      "SchemaConfig": {
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/SchemaField"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "items_table": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemsTableSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "SchemaConfig",
+        "type": "object"
+      },
+      "SchemaField": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "enum_values": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enum Values"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "default": false,
+            "title": "Required",
+            "type": "boolean"
+          },
+          "type": {
+            "default": "string",
+            "enum": [
+              "string",
+              "number",
+              "boolean",
+              "enum",
+              "datetime"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "label"
+        ],
+        "title": "SchemaField",
+        "type": "object"
+      },
+      "SendFollowupRequest": {
+        "properties": {
+          "attempt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt Id"
+          },
+          "campaign_id": {
+            "default": "agro-procurement-default",
+            "title": "Campaign Id",
+            "type": "string"
+          },
+          "channel": {
+            "enum": [
+              "telegram",
+              "whatsapp",
+              "email"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "fallback_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback Phone"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "messaging_profile_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messaging Profile Id"
+          },
+          "recipient": {
+            "title": "Recipient",
+            "type": "string"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          }
+        },
+        "required": [
+          "channel",
+          "recipient",
+          "message"
+        ],
+        "title": "SendFollowupRequest",
+        "type": "object"
+      },
+      "SyncAgentResponse": {
+        "properties": {
+          "compiled_system_prompt": {
+            "title": "Compiled System Prompt",
+            "type": "string"
+          },
+          "elevenlabs_agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevenlabs Agent Id"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "live",
+              "dry_run"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "registered_tools": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Registered Tools",
+            "type": "array"
+          },
+          "synced": {
+            "title": "Synced",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "synced",
+          "mode",
+          "compiled_system_prompt",
+          "registered_tools",
+          "message"
+        ],
+        "title": "SyncAgentResponse",
+        "type": "object"
+      },
+      "TTSPreview": {
+        "properties": {
+          "speed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed"
+          },
+          "stability": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stability"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "voice_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Id"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "TTSPreview",
+        "type": "object"
+      },
+      "ToolCallLog": {
+        "properties": {
+          "agent_text": {
+            "default": "",
+            "title": "Agent Text",
+            "type": "string"
+          },
+          "conflict": {
+            "default": false,
+            "title": "Conflict",
+            "type": "boolean"
+          },
+          "deduplicated": {
+            "default": false,
+            "title": "Deduplicated",
+            "type": "boolean"
+          },
+          "http_status": {
+            "title": "Http Status",
+            "type": "integer"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          },
+          "latency_ms": {
+            "default": 0,
+            "title": "Latency Ms",
+            "type": "integer"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "title": "Parameters",
+            "type": "object"
+          },
+          "result": {
+            "title": "Result"
+          },
+          "timestamp": {
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "tool_call_id": {
+            "title": "Tool Call Id",
+            "type": "string"
+          },
+          "tool_name": {
+            "title": "Tool Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool_call_id",
+          "tool_name",
+          "ok",
+          "http_status",
+          "timestamp"
+        ],
+        "title": "ToolCallLog",
+        "type": "object"
+      },
+      "ToolExecuteRequest": {
+        "properties": {
+          "attempt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt Id"
+          },
+          "campaign_id": {
+            "default": "agro-procurement-default",
+            "title": "Campaign Id",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "title": "Parameters",
+            "type": "object"
+          },
+          "tool_name": {
+            "title": "Tool Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool_name"
+        ],
+        "title": "ToolExecuteRequest",
+        "type": "object"
+      },
+      "ToolExecuteResponse": {
+        "properties": {
+          "agent_text": {
+            "title": "Agent Text",
+            "type": "string"
+          },
+          "conflict": {
+            "default": false,
+            "title": "Conflict",
+            "type": "boolean"
+          },
+          "deduplicated": {
+            "default": false,
+            "title": "Deduplicated",
+            "type": "boolean"
+          },
+          "http_status": {
+            "title": "Http Status",
+            "type": "integer"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          },
+          "latency_ms": {
+            "title": "Latency Ms",
+            "type": "integer"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "result": {
+            "title": "Result"
+          },
+          "tool_call_id": {
+            "title": "Tool Call Id",
+            "type": "string"
+          },
+          "tool_name": {
+            "title": "Tool Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool_call_id",
+          "tool_name",
+          "ok",
+          "http_status",
+          "latency_ms",
+          "result",
+          "agent_text"
+        ],
+        "title": "ToolExecuteResponse",
+        "type": "object"
+      },
+      "TranscriptTurn": {
+        "properties": {
+          "role": {
+            "default": "user",
+            "enum": [
+              "agent",
+              "user",
+              "system"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "timestamp_sec": {
+            "default": 0.0,
+            "title": "Timestamp Sec",
+            "type": "number"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "TranscriptTurn",
+        "type": "object"
+      },
+      "UnifiedDialRequest": {
+        "properties": {
+          "allow_stop_list_override": {
+            "default": false,
+            "title": "Allow Stop List Override",
+            "type": "boolean"
+          },
+          "attempt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt Id"
+          },
+          "caller_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caller Id"
+          },
+          "campaign_id": {
+            "default": "agro-procurement-default",
+            "title": "Campaign Id",
+            "type": "string"
+          },
+          "endpoint_override": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endpoint Override"
+          },
+          "lead_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Source"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "enum": [
+                  "voximplant_ru",
+                  "asterisk"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "supplier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name"
+          },
+          "to": {
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "to"
+        ],
+        "title": "UnifiedDialRequest",
+        "type": "object"
+      },
+      "UnifiedHangupRequest": {
+        "properties": {
+          "attempt_id": {
+            "default": "",
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "call_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Id"
+          },
+          "channel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Id"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "enum": [
+                  "voximplant_ru",
+                  "asterisk"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "reason": {
+            "default": "operator_hangup",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "title": "UnifiedHangupRequest",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "VoximplantCallEventRequest": {
+        "properties": {
+          "attempt_id": {
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "campaign_id": {
+            "default": "agro-procurement-default",
+            "title": "Campaign Id",
+            "type": "string"
+          },
+          "elevenlabs_conversation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevenlabs Conversation Id"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_type": {
+            "enum": [
+              "dialing",
+              "ringing",
+              "answered",
+              "busy",
+              "no_answer",
+              "rejected",
+              "failed",
+              "completed",
+              "silence_timeout"
+            ],
+            "title": "Event Type",
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "title": "Metadata",
+            "type": "object"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "recording_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recording Url"
+          },
+          "transcript": {
+            "items": {
+              "$ref": "#/components/schemas/TranscriptTurn"
+            },
+            "title": "Transcript",
+            "type": "array"
+          }
+        },
+        "required": [
+          "event_id",
+          "attempt_id",
+          "event_type"
+        ],
+        "title": "VoximplantCallEventRequest",
+        "type": "object"
+      },
+      "VoximplantDialRequest": {
+        "properties": {
+          "allow_stop_list_override": {
+            "default": false,
+            "title": "Allow Stop List Override",
+            "type": "boolean"
+          },
+          "attempt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt Id"
+          },
+          "caller_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caller Id"
+          },
+          "campaign_id": {
+            "default": "agro-procurement-default",
+            "title": "Campaign Id",
+            "type": "string"
+          },
+          "lead_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Source"
+          },
+          "supplier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name"
+          },
+          "to": {
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "to"
+        ],
+        "title": "VoximplantDialRequest",
+        "type": "object"
+      },
+      "VoximplantHangupRequest": {
+        "properties": {
+          "attempt_id": {
+            "default": "",
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "call_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Id"
+          },
+          "reason": {
+            "default": "operator_hangup",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "title": "VoximplantHangupRequest",
+        "type": "object"
+      },
+      "WebRTCSessionRequest": {
+        "properties": {
+          "auto_sync": {
+            "default": true,
+            "title": "Auto Sync",
+            "type": "boolean"
+          },
+          "campaign_id": {
+            "default": "agro-procurement-default",
+            "title": "Campaign Id",
+            "type": "string"
+          },
+          "fresh_call": {
+            "default": false,
+            "title": "Fresh Call",
+            "type": "boolean"
+          },
+          "lead_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Source"
+          },
+          "phone": {
+            "default": "+79990000000",
+            "title": "Phone",
+            "type": "string"
+          },
+          "supplier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name"
+          }
+        },
+        "title": "WebRTCSessionRequest",
+        "type": "object"
+      },
+      "WebRTCSessionResponse": {
+        "properties": {
+          "attempt_id": {
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "campaign_id": {
+            "title": "Campaign Id",
+            "type": "string"
+          },
+          "client_tools": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Client Tools",
+            "type": "array"
+          },
+          "conversation_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Token"
+          },
+          "dynamic_variables": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Dynamic Variables",
+            "type": "object"
+          },
+          "elevenlabs_agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevenlabs Agent Id"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "mode": {
+            "enum": [
+              "live",
+              "mock_no_key"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "signed_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed Url"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "campaign_id",
+          "mode",
+          "client_tools"
+        ],
+        "title": "WebRTCSessionResponse",
+        "type": "object"
+      },
+      "WorkspaceSnapshot": {
+        "properties": {
+          "db": {
+            "additionalProperties": true,
+            "title": "Db",
+            "type": "object"
+          }
+        },
+        "required": [
+          "db"
+        ],
+        "title": "WorkspaceSnapshot",
+        "type": "object"
+      },
+      "WorkspaceUpdate": {
+        "properties": {
+          "db": {
+            "additionalProperties": true,
+            "title": "Db",
+            "type": "object"
+          },
+          "sync_elevenlabs": {
+            "default": false,
+            "title": "Sync Elevenlabs",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "db"
+        ],
+        "title": "WorkspaceUpdate",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Ультра-универсальное ядро автономных голосовых ИИ-менеджеров (5 Zero-Code блоков, Autonomous Dialer, ElevenLabs ConvAI RU, Контур 2 1:N + Provenance, Voximplant RU SIP).",
+    "title": "Zero-Code Autonomous Voice AI Platform Core",
+    "version": "0.2.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/calls": {
+      "get": {
+        "operationId": "list_calls_api_calls_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "campaign_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Campaign Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CallRecord"
+                  },
+                  "title": "Response List Calls Api Calls Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Calls",
+        "tags": [
+          "calls"
+        ]
+      }
+    },
+    "/api/calls/simulate": {
+      "post": {
+        "operationId": "simulate_call_api_calls_simulate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CallSimulateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Simulate Call",
+        "tags": [
+          "calls"
+        ]
+      }
+    },
+    "/api/calls/webrtc-session": {
+      "post": {
+        "operationId": "start_webrtc_session_api_calls_webrtc_session_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebRTCSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebRTCSessionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Webrtc Session",
+        "tags": [
+          "calls"
+        ]
+      }
+    },
+    "/api/calls/{attempt_id}": {
+      "get": {
+        "operationId": "get_call_detail_api_calls__attempt_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attempt_id",
+            "required": true,
+            "schema": {
+              "title": "Attempt Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Call Detail",
+        "tags": [
+          "calls"
+        ]
+      }
+    },
+    "/api/calls/{attempt_id}/audio": {
+      "get": {
+        "operationId": "get_call_audio_api_calls__attempt_id__audio_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attempt_id",
+            "required": true,
+            "schema": {
+              "title": "Attempt Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Call Audio",
+        "tags": [
+          "calls"
+        ]
+      }
+    },
+    "/api/calls/{attempt_id}/complete": {
+      "post": {
+        "operationId": "complete_call_endpoint_api_calls__attempt_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attempt_id",
+            "required": true,
+            "schema": {
+              "title": "Attempt Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CallCompleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Complete Call Endpoint",
+        "tags": [
+          "calls"
+        ]
+      }
+    },
+    "/api/campaigns": {
+      "get": {
+        "operationId": "list_campaigns_api_campaigns_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CampaignConfig"
+                  },
+                  "title": "Response List Campaigns Api Campaigns Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Campaigns",
+        "tags": [
+          "campaigns"
+        ]
+      },
+      "post": {
+        "operationId": "create_campaign_api_campaigns_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignConfig"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignConfig"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Campaign",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{campaign_id}": {
+      "delete": {
+        "operationId": "delete_campaign_api_campaigns__campaign_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Delete Campaign Api Campaigns  Campaign Id  Delete",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Campaign",
+        "tags": [
+          "campaigns"
+        ]
+      },
+      "get": {
+        "operationId": "get_campaign_api_campaigns__campaign_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignConfig"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Campaign",
+        "tags": [
+          "campaigns"
+        ]
+      },
+      "patch": {
+        "operationId": "patch_campaign_api_campaigns__campaign_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Payload",
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Patch Campaign Api Campaigns  Campaign Id  Patch",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Campaign",
+        "tags": [
+          "campaigns"
+        ]
+      },
+      "put": {
+        "operationId": "update_campaign_api_campaigns__campaign_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignConfig"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignConfig"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Campaign",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{campaign_id}/kb/upload": {
+      "post": {
+        "operationId": "upload_kb_document_api_campaigns__campaign_id__kb_upload_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_kb_document_api_campaigns__campaign_id__kb_upload_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignConfig"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Kb Document",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{campaign_id}/sync-agent": {
+      "post": {
+        "operationId": "sync_campaign_to_elevenlabs_api_campaigns__campaign_id__sync_agent_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncAgentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sync Campaign To Elevenlabs",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/api/contacts": {
+      "get": {
+        "operationId": "list_contacts_api_contacts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "campaign_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Campaign Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ContactRecord"
+                  },
+                  "title": "Response List Contacts Api Contacts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Contacts",
+        "tags": [
+          "contacts"
+        ]
+      }
+    },
+    "/api/contacts/import-csv": {
+      "post": {
+        "operationId": "import_contacts_csv_api_contacts_import_csv_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "campaign_id",
+            "required": false,
+            "schema": {
+              "default": "agro-procurement-default",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CSVImportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Contacts Csv",
+        "tags": [
+          "contacts"
+        ]
+      }
+    },
+    "/api/dialer/status": {
+      "get": {
+        "operationId": "get_dialer_status_api_dialer_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Dialer Status Api Dialer Status Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Dialer Status",
+        "tags": [
+          "dialer"
+        ]
+      }
+    },
+    "/api/dialer/{campaign_id}/pause": {
+      "post": {
+        "operationId": "pause_campaign_dialer_api_dialer__campaign_id__pause_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Pause Campaign Dialer Api Dialer  Campaign Id  Pause Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pause Campaign Dialer",
+        "tags": [
+          "dialer"
+        ]
+      }
+    },
+    "/api/dialer/{campaign_id}/start": {
+      "post": {
+        "operationId": "start_campaign_dialer_api_dialer__campaign_id__start_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DialerStartRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Start Campaign Dialer Api Dialer  Campaign Id  Start Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Campaign Dialer",
+        "tags": [
+          "dialer"
+        ]
+      }
+    },
+    "/api/dialer/{campaign_id}/tick": {
+      "post": {
+        "operationId": "tick_campaign_dialer_api_dialer__campaign_id__tick_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DialerTickRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Tick Campaign Dialer Api Dialer  Campaign Id  Tick Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Tick Campaign Dialer",
+        "tags": [
+          "dialer"
+        ]
+      }
+    },
+    "/api/elevenlabs/quota": {
+      "get": {
+        "operationId": "get_elevenlabs_quota_api_elevenlabs_quota_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Elevenlabs Quota Api Elevenlabs Quota Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Elevenlabs Quota",
+        "tags": [
+          "voice"
+        ]
+      }
+    },
+    "/api/export/offers.csv": {
+      "get": {
+        "operationId": "export_offers_csv_api_export_offers_csv_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "campaign_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Campaign Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Offers Csv",
+        "tags": [
+          "export-funnel"
+        ]
+      }
+    },
+    "/api/export/offers.json": {
+      "get": {
+        "operationId": "export_offers_json_api_export_offers_json_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "campaign_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Campaign Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Offers Json",
+        "tags": [
+          "export-funnel"
+        ]
+      }
+    },
+    "/api/export/refusals.csv": {
+      "get": {
+        "operationId": "export_refusals_csv_api_export_refusals_csv_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "campaign_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Campaign Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Refusals Csv",
+        "tags": [
+          "export-funnel"
+        ]
+      }
+    },
+    "/api/export/refusals.json": {
+      "get": {
+        "operationId": "export_refusals_json_api_export_refusals_json_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "campaign_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Campaign Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Refusals Json",
+        "tags": [
+          "export-funnel"
+        ]
+      }
+    },
+    "/api/funnel/summary": {
+      "get": {
+        "description": "Returns Kanban-grouped funnel stages + flattened 1:N offers matrix across all calls.",
+        "operationId": "get_funnel_summary_api_funnel_summary_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "campaign_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Campaign Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Funnel Summary Api Funnel Summary Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Funnel Summary",
+        "tags": [
+          "export-funnel"
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "get_health_api_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Health",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/messaging/messages": {
+      "get": {
+        "operationId": "list_followup_messages_api_messaging_messages_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "campaign_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Campaign Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "attempt_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Attempt Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FollowupMessageRecord"
+                  },
+                  "title": "Response List Followup Messages Api Messaging Messages Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Followup Messages",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/messaging/profiles": {
+      "get": {
+        "operationId": "list_messaging_profiles_api_messaging_profiles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MessengerAccountProfilePublic"
+                  },
+                  "title": "Response List Messaging Profiles Api Messaging Profiles Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Messaging Profiles",
+        "tags": [
+          "messaging"
+        ]
+      },
+      "post": {
+        "operationId": "create_messaging_profile_api_messaging_profiles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessengerAccountProfileUpsert"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessengerAccountProfilePublic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Messaging Profile",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/messaging/profiles/{profile_id}": {
+      "delete": {
+        "operationId": "remove_messaging_profile_api_messaging_profiles__profile_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Remove Messaging Profile Api Messaging Profiles  Profile Id  Delete",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Messaging Profile",
+        "tags": [
+          "messaging"
+        ]
+      },
+      "put": {
+        "operationId": "update_messaging_profile_api_messaging_profiles__profile_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessengerAccountProfileUpsert"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessengerAccountProfilePublic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Messaging Profile",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/messaging/retry/{message_id}": {
+      "post": {
+        "operationId": "retry_followup_api_messaging_retry__message_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowupMessageRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry Followup",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/messaging/send": {
+      "post": {
+        "operationId": "manual_send_followup_api_messaging_send_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendFollowupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowupMessageRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Manual Send Followup",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/messaging/status": {
+      "get": {
+        "operationId": "messaging_status_api_messaging_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Messaging Status Api Messaging Status Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Messaging Status",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/refusals": {
+      "get": {
+        "operationId": "list_refusals_api_refusals_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "campaign_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Campaign Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RefusalRecord"
+                  },
+                  "title": "Response List Refusals Api Refusals Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Refusals",
+        "tags": [
+          "calls"
+        ]
+      }
+    },
+    "/api/refusals/{refusal_id}": {
+      "patch": {
+        "operationId": "review_refusal_api_refusals__refusal_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "refusal_id",
+            "required": true,
+            "schema": {
+              "title": "Refusal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefusalReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefusalRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review Refusal",
+        "tags": [
+          "calls"
+        ]
+      }
+    },
+    "/api/settings/credentials": {
+      "post": {
+        "operationId": "update_credentials_api_settings_credentials_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CredentialsUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Credentials",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/system/credentials": {
+      "get": {
+        "operationId": "read_system_credentials_api_system_credentials_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Read System Credentials Api System Credentials Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read System Credentials",
+        "tags": [
+          "system"
+        ]
+      },
+      "put": {
+        "operationId": "put_system_credentials_api_system_credentials_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CredentialsUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Put System Credentials Api System Credentials Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put System Credentials",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/telephony/asterisk/dial": {
+      "post": {
+        "operationId": "dial_via_asterisk_api_telephony_asterisk_dial_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AsteriskDialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Dial Via Asterisk Api Telephony Asterisk Dial Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dial Via Asterisk",
+        "tags": [
+          "telephony"
+        ]
+      }
+    },
+    "/api/telephony/asterisk/endpoints": {
+      "get": {
+        "operationId": "get_asterisk_endpoints_api_telephony_asterisk_endpoints_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Asterisk Endpoints Api Telephony Asterisk Endpoints Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Asterisk Endpoints",
+        "tags": [
+          "telephony"
+        ]
+      }
+    },
+    "/api/telephony/asterisk/hangup": {
+      "post": {
+        "operationId": "hangup_via_asterisk_api_telephony_asterisk_hangup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AsteriskHangupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Hangup Via Asterisk Api Telephony Asterisk Hangup Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hangup Via Asterisk",
+        "tags": [
+          "telephony"
+        ]
+      }
+    },
+    "/api/telephony/caller-ids": {
+      "get": {
+        "operationId": "get_caller_ids_api_telephony_caller_ids_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "provider",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Caller Ids Api Telephony Caller Ids Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Caller Ids",
+        "tags": [
+          "telephony"
+        ]
+      }
+    },
+    "/api/telephony/connect": {
+      "post": {
+        "operationId": "connect_telephony_api_telephony_connect_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "provider",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Connect Telephony Api Telephony Connect Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Connect Telephony",
+        "tags": [
+          "telephony"
+        ]
+      }
+    },
+    "/api/telephony/dial": {
+      "post": {
+        "operationId": "dial_unified_api_telephony_dial_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnifiedDialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Dial Unified Api Telephony Dial Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dial Unified",
+        "tags": [
+          "telephony"
+        ]
+      }
+    },
+    "/api/telephony/hangup": {
+      "post": {
+        "operationId": "hangup_unified_api_telephony_hangup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnifiedHangupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Hangup Unified Api Telephony Hangup Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hangup Unified",
+        "tags": [
+          "telephony"
+        ]
+      }
+    },
+    "/api/telephony/voximplant/dial": {
+      "post": {
+        "operationId": "dial_via_voximplant_api_telephony_voximplant_dial_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoximplantDialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Dial Via Voximplant Api Telephony Voximplant Dial Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dial Via Voximplant",
+        "tags": [
+          "telephony"
+        ]
+      }
+    },
+    "/api/telephony/voximplant/hangup": {
+      "post": {
+        "operationId": "hangup_via_voximplant_api_telephony_voximplant_hangup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoximplantHangupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Hangup Via Voximplant Api Telephony Voximplant Hangup Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hangup Via Voximplant",
+        "tags": [
+          "telephony"
+        ]
+      }
+    },
+    "/api/tools/execute": {
+      "post": {
+        "operationId": "execute_tool_endpoint_api_tools_execute_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolExecuteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolExecuteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Execute Tool Endpoint",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
+    "/api/tools/test-http": {
+      "post": {
+        "operationId": "test_http_api_tools_test_http_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPToolTest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Test Http Api Tools Test Http Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Test Http",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
+    "/api/tts/preview": {
+      "post": {
+        "operationId": "tts_preview_api_tts_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TTSPreview"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Tts Preview",
+        "tags": [
+          "voice"
+        ]
+      }
+    },
+    "/api/voices": {
+      "get": {
+        "operationId": "get_available_voices_api_voices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "items": {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "title": "Response Get Available Voices Api Voices Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Available Voices",
+        "tags": [
+          "voice"
+        ]
+      }
+    },
+    "/api/webhooks/asterisk/call-event": {
+      "post": {
+        "operationId": "asterisk_call_event_webhook_api_webhooks_asterisk_call_event_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AsteriskCallEventRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Asterisk Call Event Webhook Api Webhooks Asterisk Call Event Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Asterisk Call Event Webhook",
+        "tags": [
+          "telephony"
+        ]
+      }
+    },
+    "/api/webhooks/elevenlabs/tool/{tool_name}": {
+      "post": {
+        "operationId": "elevenlabs_server_tool_webhook_api_webhooks_elevenlabs_tool__tool_name__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tool_name",
+            "required": true,
+            "schema": {
+              "title": "Tool Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "campaign_id",
+            "required": false,
+            "schema": {
+              "default": "agro-procurement-default",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "attempt_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Attempt Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "idempotency_key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Body",
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolExecuteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Elevenlabs Server Tool Webhook",
+        "tags": [
+          "tools"
+        ]
+      }
+    },
+    "/api/webhooks/voximplant/call-event": {
+      "post": {
+        "operationId": "voximplant_call_event_webhook_api_webhooks_voximplant_call_event_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoximplantCallEventRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Voximplant Call Event Webhook Api Webhooks Voximplant Call Event Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Voximplant Call Event Webhook",
+        "tags": [
+          "telephony"
+        ]
+      }
+    },
+    "/api/webrtc/session": {
+      "post": {
+        "operationId": "start_webrtc_session_api_webrtc_session_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebRTCSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebRTCSessionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Webrtc Session",
+        "tags": [
+          "calls"
+        ]
+      }
+    },
+    "/api/workspace": {
+      "get": {
+        "operationId": "get_workspace_api_workspace_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Workspace Api Workspace Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Workspace",
+        "tags": [
+          "frontend-bridge"
+        ]
+      },
+      "put": {
+        "operationId": "put_workspace_api_workspace_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Put Workspace Api Workspace Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Workspace",
+        "tags": [
+          "frontend-bridge"
+        ]
+      }
+    },
+    "/api/workspace/hydrate": {
+      "post": {
+        "operationId": "hydrate_workspace_api_workspace_hydrate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceSnapshot"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Hydrate Workspace Api Workspace Hydrate Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hydrate Workspace",
+        "tags": [
+          "frontend-bridge"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "root_health_alias_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Root Health Alias",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/mock-external/elevator-slots/reserve": {
+      "post": {
+        "operationId": "reserve_elevator_slot_mock_external_elevator_slots_reserve_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ElevatorReserveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reserve Elevator Slot",
+        "tags": [
+          "mock-external"
+        ]
+      }
+    },
+    "/mock-external/quotations": {
+      "get": {
+        "operationId": "get_market_quotations_mock_external_quotations_get",
+        "parameters": [
+          {
+            "description": "Название культуры",
+            "in": "query",
+            "name": "crop",
+            "required": true,
+            "schema": {
+              "description": "Название культуры",
+              "title": "Crop",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "simulate_slow_ms",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 15000,
+              "minimum": 0,
+              "title": "Simulate Slow Ms",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Market Quotations Mock External Quotations Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Market Quotations",
+        "tags": [
+          "mock-external"
+        ]
+      }
+    }
+  }
+}

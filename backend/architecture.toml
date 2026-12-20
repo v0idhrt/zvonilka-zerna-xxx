@@ -1,0 +1,54 @@
+# Декларативная политика архитектуры бэкенда (механически проверяется scripts/check_architecture.py и pytest)
+
+[limits]
+max_app_file_lines = 300
+max_test_file_lines = 300
+max_router_file_lines = 220
+max_function_lines = 90
+max_init_file_lines = 5
+banned_filenames = ["utils.py", "helpers.py", "common.py", "misc.py", "shared.py"]
+
+[layers]
+kernel = 0
+# L1 — Фундаментальные слайсы без зависимостей от других модулей
+speech = 1
+campaigns = 1
+mock_external = 1
+# L2 — Доменные сущности, хранилища и чистый NLP-движок Контура 2
+knowledge = 2
+contacts = 2
+calls = 2
+extraction = 2
+messaging = 2
+# L3 — Внешние интеграции голоса и прокси live-инструментов
+voice = 3
+tools = 3
+# L4 — Оркестрация бизнес-процессов звонка и телефонии ОАТС
+postcall = 4
+telephony = 4
+# L5 — Автономный обзвон, системные настройки, экспорт и BFF-мост фронтенда
+dialer = 5
+system = 5
+export = 5
+workspace = 5
+
+[same_layer_allowed]
+calls = ["contacts"]
+extraction = ["calls"]
+messaging = ["contacts"]
+telephony = ["postcall"]
+
+[json_owners]
+"idempotency.json" = "kernel"
+"campaigns.json" = "campaigns"
+"contacts.json" = "contacts"
+"calls.json" = "calls"
+"refusals.json" = "calls"
+"messages.json" = "messaging"
+"messaging_profiles.json" = "messaging"
+"dialer_state.json" = "dialer"
+"ui_workspace.json" = "workspace"
+
+[migration]
+# Все унаследованные монолиты удалены: 0 исключений из архитектурных правил
+legacy_exempt_prefixes = []

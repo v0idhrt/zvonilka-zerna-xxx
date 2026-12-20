@@ -1,0 +1,172 @@
+/* Popovers live in a portal, so their palette comes from the document theme. */
+[data-slot="select-trigger"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+  max-width: min(100%, 20rem);
+  min-height: 38px;
+  padding: 8px 12px 8px 14px;
+  border: 1px solid var(--color-input);
+  border-radius: 11px;
+  background: var(--surface-input);
+  color: var(--color-foreground);
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 20px;
+  text-align: left;
+  transition:
+    background-color 140ms,
+    border-color 140ms,
+    box-shadow 140ms;
+}
+[data-slot="select-label"] {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-slot="select-chevron"] {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  stroke-width: 1.8;
+  color: var(--color-muted-foreground);
+  transition:
+    transform 160ms ease,
+    color 140ms;
+}
+[data-slot="select-trigger"]:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--color-foreground) 25%, transparent);
+}
+[data-slot="select-trigger"]:is(:focus-visible, [data-state="open"]) {
+  border-color: var(--link);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--link) 15%, transparent);
+  outline: none;
+}
+[data-slot="select-trigger"][data-state="open"] [data-slot="select-chevron"] {
+  transform: rotate(180deg);
+  color: var(--color-foreground);
+}
+[data-slot="select-trigger"]:disabled {
+  opacity: 0.6;
+}
+.scope [data-slot="select-trigger"] {
+  width: min(100%, 360px);
+  max-width: 100%;
+  min-height: 42px;
+  font-size: 14px;
+}
+:is(.v-field, .form) [data-slot="select-trigger"] {
+  width: 100%;
+  max-width: 100%;
+  font-weight: 400;
+}
+.grid-tools [data-slot="select-trigger"] {
+  min-height: 40px;
+}
+.filter-fields [data-slot="select-trigger"] {
+  min-width: min(100%, 156px);
+}
+[data-slot="select-content"] {
+  --list-width: min(var(--radix-select-content-available-width), 100vw - 24px);
+  z-index: 80;
+  min-width: min(max(13rem, var(--radix-select-trigger-width)), var(--list-width));
+  max-width: min(max(25rem, var(--radix-select-trigger-width)), var(--list-width));
+  max-height: min(26rem, var(--radix-select-content-available-height));
+  overflow: hidden;
+  border-radius: 15px;
+  padding: 5px;
+  border: 1px solid var(--color-input);
+  background: var(--color-popover);
+  color: var(--color-popover-foreground);
+  box-shadow:
+    0 14px 40px #08071824,
+    0 3px 8px #0807180d;
+  transform-origin: var(--radix-select-content-transform-origin);
+}
+[data-theme="dark"] [data-slot="select-content"] {
+  box-shadow:
+    0 14px 42px #0006,
+    0 3px 8px #0003;
+}
+[data-slot="select-viewport"][data-radix-select-viewport] {
+  overscroll-behavior: contain;
+  min-width: 0;
+}
+[data-slot="select-scroll"] {
+  display: grid;
+  place-items: center;
+  flex: none;
+  height: 22px;
+  color: var(--color-muted-foreground);
+  cursor: pointer;
+}
+[data-slot="select-item"][role="option"] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 9px 40px 9px 11px;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 20px;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+[data-slot="select-item"] + [data-slot="select-item"] {
+  margin-top: 2px;
+}
+[data-slot="select-item"][data-highlighted] {
+  background: var(--color-accent);
+}
+[data-slot="select-item"][data-state="checked"] {
+  color: var(--link);
+  font-weight: 550;
+  background: color-mix(in srgb, var(--link) 12%, transparent);
+}
+[data-slot="select-item"][data-state="checked"][data-highlighted] {
+  background: color-mix(in srgb, var(--link) 18%, transparent);
+}
+[data-slot="select-item"][data-disabled] {
+  color: var(--color-muted-foreground);
+  cursor: default;
+}
+[data-slot="select-indicator"] {
+  position: absolute;
+  right: 12px;
+}
+[data-slot="select-indicator"] svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="select-content"][data-state="open"] {
+    animation: select-reveal 120ms ease-out;
+  }
+  @keyframes select-reveal {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+@media (max-width: 700px) {
+  .scope [data-slot="select-trigger"],
+  .filter-fields [data-slot="select-trigger"] {
+    width: 100%;
+  }
+  .scope [data-slot="select-trigger"],
+  [data-slot="select-trigger"],
+  [data-slot="select-item"][role="option"] {
+    min-height: 44px;
+    font-size: 14px;
+  }
+}

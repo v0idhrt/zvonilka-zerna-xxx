@@ -1,0 +1,150 @@
+; ============================================================================
+; Zvonilka — пример dialplan extensions.conf для Asterisk 20/22
+;
+; Скопируйте файл в ./config/extensions.conf.
+; Контексты:
+;   [from-my-phone]    — звонки с вашего телефона/софтфона (номер 100)
+;   [zvonilka-outbound] — исходящая маршрутизация через SIP-транк, GSM-шлюз
+;                         или внутренний номер 100 + тестовый AI-номер 777
+;   [from-gsm-gateway] — входящие звонки с вашей SIM-карты (через GSM-шлюз)
+;   [from-sip-trunk]   — входящие звонки с внешнего SIP-транка
+;
+; После правки:
+;   docker compose exec asterisk asterisk -rx "dialplan reload"
+; ============================================================================
+
+[general]
+static=yes
+writeprotect=no
+clearglobalvars=no
+
+[globals]
+; Укажите agent_id вашего агента ElevenLabs для тестового звонка 777.
+; Его же можно задать в asterisk/.env как ELEVENLABS_AGENT_ID — тогда
+; переменная ниже может остаться пустой.
+ZVONILKA_TEST_AGENT_ID=
+
+; Базовый URL бэкенда Zvonilka (для вебхуков и live-инструментов).
+; При запуске в Docker с network_mode: host и бэкендом на этом же сервере
+; оставьте http://127.0.0.1:8000.
+ZVONILKA_BACKEND_BASE_URL=http://127.0.0.1:8000
+
+; ============================================================================
+; [from-my-phone] — режим вашего подключённого телефона (PJSIP/100)
+; ============================================================================
+[from-my-phone]
+; 777 — внутренний тестовый номер: отвечаем и отдаём звонок в Stasis-мост.
+exten => 777,1,NoOp(=== Zvonilka: тестовый звонок AI-агенту ===)
+ same => n,Ringing()
+ same => n,Wait(1)
+ same => n,Answer()
+ same => n,Set(ZVONILKA_ATTEMPT_ID=test-${UNIQUEID})
+ same => n,Set(ZVONILKA_CAMPAIGN_ID=agro-procurement-default)
+ same => n,Set(ZVONILKA_TO=${CALLERID(num)})
+ same => n,Set(ZVONILKA_CALLER_ID=100)
+ same => n,Set(ZVONILKA_SUPPLIER_NAME=ООО Тестовое предприятие)
+ same => n,Set(ZVONILKA_SUPPLIER_GREETING_TTS=Здравствуйте! Это тестовый звонок от компании. Удобно сейчас говорить?)
+ same => n,Set(ZVONILKA_ELEVENLABS_AGENT_ID=${ZVONILKA_TEST_AGENT_ID})
+ same => n,Set(ZVONILKA_SILENCE_HANGUP_SECONDS=15)
+ same => n,Set(ZVONILKA_WEBHOOK_URL=${ZVONILKA_BACKEND_BASE_URL}/api/webhooks/asterisk/call-event)
+ same => n,Set(ZVONILKA_TOOL_PROXY_URL=${ZVONILKA_BACKEND_BASE_URL}/api/tools/execute)
+ same => n,Stasis(zvonilka-ai)
+ same => n,NoOp(=== Zvonilka: Stasis завершён, завершаем звонок ===)
+ same => n,Hangup()
+
+; Прямой вызов внутреннего номера 100 (например, с другого софтфона).
+exten => 100,1,Dial(PJSIP/100,60)
+ same => n,Hangup()
+
+; Исходящие номера с телефона — маршрутизируем через [zvonilka-outbound].
+; +7XXXXXXXXXX (11 цифр с плюсом) — через SIP-транк
+exten => _+7XXXXXXXXXX,1,Goto(zvonilka-outbound,${EXTEN},1)
+; 8XXXXXXXXXX — российский формат, заменяем 8 на +7
+exten => _8XXXXXXXXXX,1,Goto(zvonilka-outbound,${EXTEN},1)
+; 7XXXXXXXXXX (10 цифр после кода страны без плюса) -> +7...
+exten => _7XXXXXXXXXX,1,Goto(zvonilka-outbound,+${EXTEN},1)
+; 10 цифр (например 9991234567) -> +7...
+exten => _XXXXXXXXXX,1,Goto(zvonilka-outbound,+7${EXTEN},1)
+; Префикс 9 + 10 цифр — звонок через GSM-шлюз (своя SIM-карта)
+exten => _9XXXXXXXXXX,1,Goto(zvonilka-outbound,${EXTEN},1)
+
+; Любой другой набор — вежливый отказ (чтобы не проваливаться в пустой контекст).
+exten => _X.,1,NoOp(Zvonilka: неизвестный номер ${EXTEN})
+ same => n,Playback(invalid)
+ same => n,Hangup()
+
+; ============================================================================
+; [zvonilka-outbound] — исходящие вызовы через SIP-транк / GSM-шлюз / 100
+; ============================================================================
+; Этот контекст используется:
+;   1) бэкендом Zvonilka при ARI originate Local/{to}@zvonilka-outbound
+;      (когда ASTERISK_SIP_TRUNK и ASTERISK_ENDPOINT_TEMPLATE не заданы);
+;   2) вашим телефоном при наборе исходящего номера из [from-my-phone].
+; Для AI-звонков, инициированных бэкендом, сам бэкенд создаёт канал через ARI
+; и передаёт его в Stasis(zvonilka-ai); этот контекст обеспечивает исходящее
+; плечо (Dial) для Local-канала, а тестовый номер 777 входит в Stasis напрямую.
+[zvonilka-outbound]
+; 777 — тестовый AI-звонок (на случай набора напрямую в этом контексте).
+exten => 777,1,Goto(from-my-phone,777,1)
+
+; Внутренний номер 100 — прямой вызов вашего телефона.
+exten => 100,1,NoOp(Zvonilka outbound: внутренний номер 100)
+ same => n,Dial(PJSIP/100,60)
+ same => n,Hangup()
+
+; +7XXXXXXXXXX — исходящий вызов через SIP-транк [sip-trunk].
+exten => _+7XXXXXXXXXX,1,NoOp(Zvonilka outbound: SIP-транк -> ${EXTEN})
+ same => n,Dial(PJSIP/${EXTEN}@sip-trunk,60)
+ same => n,Hangup()
+
+; 8XXXXXXXXXX — российский формат 8XXXXXXXXXX -> +7XXXXXXXXXX -> SIP-транк.
+exten => _8XXXXXXXXXX,1,NoOp(Zvonilka outbound: 8${EXTEN:1} -> +7${EXTEN:1})
+ same => n,Goto(zvonilka-outbound,+7${EXTEN:1},1)
+
+; _9XXXXXXXXXX (9 + 10 цифр) — исходящий через GSM-шлюз [gsm-gateway].
+; Префикс 9 отбрасывается, на шлюз уходит 10-значный номер (например 9991234567).
+exten => _9XXXXXXXXXX,1,NoOp(Zvonilka outbound: GSM-шлюз -> ${EXTEN:1})
+ same => n,Dial(PJSIP/${EXTEN:1}@gsm-gateway,60)
+ same => n,Hangup()
+
+; Резервный маршрут для остальных номеров из Local/{to}@zvonilka-outbound:
+; если бэкенд передал номер в нестандартном формате, пробуем SIP-транк.
+exten => _X.,1,NoOp(Zvonilka outbound fallback: ${EXTEN})
+ same => n,Dial(PJSIP/${EXTEN}@sip-trunk,60)
+ same => n,Hangup()
+
+; ============================================================================
+; [from-gsm-gateway] — входящие вызовы с вашей SIM-карты через GSM-шлюз
+; ============================================================================
+[from-gsm-gateway]
+; Входящий звонок на SIM-карту звонит на ваш внутренний телефон 100.
+exten => s,1,NoOp(Zvonilka: входящий с GSM-шлюза -> 100)
+ same => n,Dial(PJSIP/100,60)
+ same => n,Hangup()
+exten => _X.,1,NoOp(Zvonilka: входящий с GSM-шлюза (${EXTEN}) -> 100)
+ same => n,Dial(PJSIP/100,60)
+ same => n,Hangup()
+
+; ============================================================================
+; [from-sip-trunk] — входящие вызовы с внешнего SIP-транка
+; ============================================================================
+[from-sip-trunk]
+; Входящий звонок с городского номера звонит на ваш телефон 100.
+; При желании замените PJSIP/100 на Goto(from-my-phone,777,1), чтобы
+; входящие сразу попадали к AI-агенту.
+exten => s,1,NoOp(Zvonilka: входящий с SIP-транка -> 100)
+ same => n,Dial(PJSIP/100,60)
+ same => n,Hangup()
+exten => _X.,1,NoOp(Zvonilka: входящий с SIP-транка (${EXTEN}) -> 100)
+ same => n,Dial(PJSIP/100,60)
+ same => n,Hangup()
+
+; ============================================================================
+; [from-elevenlabs] — опционально для прямого SIP-транка ElevenLabs
+; ============================================================================
+; Нужен только если вы используете [elevenlabs-sip] из pjsip.conf вместо ARI.
+[from-elevenlabs]
+exten => s,1,NoOp(Входящий с ElevenLabs SIP -> AI-тест)
+ same => n,Goto(from-my-phone,777,1)
+exten => _X.,1,NoOp(Входящий с ElevenLabs SIP (${EXTEN}) -> AI-тест)
+ same => n,Goto(from-my-phone,777,1)

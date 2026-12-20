@@ -1,0 +1,222 @@
+; ============================================================================
+; Zvonilka — пример конфигурации PJSIP для Asterisk 20/22
+;
+; Скопируйте файл в ./config/pjsip.conf и замените пароли/адреса/логины.
+; В одном файле собраны 4 сценария:
+;   1) [100]            — свой смартфон/софтфон (Linphone, Zoiper, MicroSIP)
+;   2) [gsm-gateway]    — своя SIM-карта через GSM-SIP шлюз (GoIP и аналоги)
+;   3) [sip-trunk]      — внешний российский SIP-транк (Zadarma / Манго / Ростелеком)
+;   4) [elevenlabs-sip] — опциональный прямой SIP-транк ElevenLabs (альтернатива ARI-мосту)
+;
+; Полезные команды после правки:
+;   docker compose exec asterisk asterisk -rx "pjsip reload"
+;   docker compose exec asterisk asterisk -rx "pjsip show endpoints"
+; ============================================================================
+
+; ----------------------------------------------------------------------------
+; Транспорт SIP (UDP 5060)
+; ----------------------------------------------------------------------------
+[transport-udp]
+type=transport
+protocol=udp
+bind=0.0.0.0:5060
+
+; ВАЖНО для VPS за NAT / облачного файрвола: раскомментируйте и укажите свой
+; публичный IP и локальную подсеть, чтобы Asterisk корректно подставлял адрес
+; в SDP (Contact/Via/RTP). Для локальной сети без NAT можно оставить закрытым.
+;local_net=192.168.0.0/16
+;external_signaling_address=203.0.113.10
+;external_media_address=203.0.113.10
+
+; ============================================================================
+; СЦЕНАРИЙ 1. Свой смартфон / софтфон как внутренний номер 100
+; ============================================================================
+; Настройки в Linphone / Zoiper / MicroSIP:
+;   Сервер (SIP-домен / Proxy): IP или домен вашего Asterisk
+;   Порт: 5060, транспорт: UDP
+;   Логин (username): 100
+;   Пароль: change-me-100-password (замените!)
+;   Контекст набора: from-my-phone (задаётся здесь в endpoint)
+; После сохранения наберите с телефона 777 — тестовый звонок AI-агенту.
+[100]
+type=endpoint
+transport=transport-udp
+context=from-my-phone
+disallow=all
+allow=ulaw
+allow=alaw
+auth=100
+aors=100
+callerid=Мой телефон <100>
+direct_media=no
+rtp_symmetric=yes
+force_rport=yes
+rewrite_contact=yes
+timers=yes
+
+[100]
+type=auth
+auth_type=userpass
+username=100
+password=change-me-100-password
+
+[100]
+type=aor
+max_contacts=5
+remove_existing=yes
+qualify_frequency=30
+
+; ============================================================================
+; СЦЕНАРИЙ 2. Своя SIM-карта через GSM-SIP шлюз (GoIP / Yeastar TG / аналог)
+; ============================================================================
+; Схема: Asterisk звонит на GSM-шлюз по SIP, шлюз поднимает GSM-вызов через
+; вашу SIM-карту. Входящие с SIM-карты шлюз отправляет в контекст
+; from-gsm-gateway (см. extensions.conf).
+;
+; Вариант A (по умолчанию ниже): Asterisk сам регистрируется на GSM-шлюзе.
+; Укажите реальный IP шлюза в contact и логин/пароль из его веб-интерфейса.
+[gsm-gateway]
+type=endpoint
+transport=transport-udp
+context=from-gsm-gateway
+disallow=all
+allow=ulaw
+allow=alaw
+outbound_auth=gsm-gateway-auth
+aors=gsm-gateway
+direct_media=no
+rtp_symmetric=yes
+force_rport=yes
+rewrite_contact=yes
+timers=yes
+
+[gsm-gateway-auth]
+type=auth
+auth_type=userpass
+username=gsm
+password=change-me-gsm-password
+
+[gsm-gateway]
+type=aor
+contact=sip:192.168.1.50:5060
+qualify_frequency=30
+
+[gsm-gateway-reg]
+type=registration
+transport=transport-udp
+outbound_auth=gsm-gateway-auth
+server_uri=sip:192.168.1.50:5060
+client_uri=sip:gsm@192.168.1.50:5060
+retry_interval=60
+forbidden_retry_interval=300
+max_retries=10
+
+; Вариант B: GSM-шлюз сам регистрируется на Asterisk как SIP-клиент.
+; Тогда закомментируйте блок [gsm-gateway-reg] выше, уберите contact=... из
+; [gsm-gateway] type=aor и добавьте аутентификацию входящего шлюза:
+;[gsm-gateway-in]
+;type=auth
+;auth_type=userpass
+;username=gsm
+;password=change-me-gsm-password
+
+; ============================================================================
+; СЦЕНАРИЙ 3. Внешний российский SIP-транк (Zadarma / Манго / Ростелеком)
+; ============================================================================
+; Ниже пример для Zadarma (sip.zadarma.com). Для Манго Телеком используйте
+; адрес/логин из кабинета (обычно sip.mango-office.ru), для Ростелекома —
+; реквизиты SIP-транка из личного кабинета (например sip.rt.ru).
+; Укажите:
+;   - адрес SIP-сервера провайдера (sip.zadarma.com / sip.mango-office.ru / sip.rt.ru)
+;   - логин и пароль SIP-аккаунта
+;   - исходящий номер CallerID (в формате +7... или 10 цифр — как требует провайдер)
+; Если провайдер не требует REGISTER (работа по IP/статическому транку),
+; закомментируйте секцию [sip-trunk-reg].
+[sip-trunk]
+type=endpoint
+transport=transport-udp
+context=from-sip-trunk
+disallow=all
+allow=ulaw
+allow=alaw
+outbound_auth=sip-trunk-auth
+aors=sip-trunk
+from_user=sip-login
+from_domain=sip.zadarma.com
+contact_user=+79990000000
+callerid=+79990000000
+direct_media=no
+rtp_symmetric=yes
+force_rport=yes
+rewrite_contact=yes
+send_rpid=yes
+trust_id_inbound=yes
+timers=yes
+
+[sip-trunk-auth]
+type=auth
+auth_type=userpass
+username=sip-login
+password=change-me-sip-trunk-password
+
+[sip-trunk]
+type=aor
+contact=sip:sip.zadarma.com:5060
+qualify_frequency=30
+
+[sip-trunk-reg]
+type=registration
+transport=transport-udp
+outbound_auth=sip-trunk-auth
+server_uri=sip:sip.zadarma.com:5060
+client_uri=sip:sip-login@sip.zadarma.com:5060
+contact_user=+79990000000
+retry_interval=60
+forbidden_retry_interval=300
+max_retries=10
+
+; Identify нужен для входящих звонков с транка: сопоставляет IP провайдера
+; с endpoint [sip-trunk]. Укажите реальный IP/подсеть SIP-сервера провайдера
+; (ниже 203.0.113.10 — документационный пример-заглушка).
+[sip-trunk-identify]
+type=identify
+endpoint=sip-trunk
+match=203.0.113.10
+
+; ============================================================================
+; СЦЕНАРИЙ 4 (опционально). Прямой SIP-транк ElevenLabs
+; ============================================================================
+; Нужен ТОЛЬКО если вы хотите использовать нативный телефонный транк
+; ElevenLabs Agents напрямую, БЕЗ ARI-моста ari_elevenlabs_bridge.js.
+; Для основного сценария Zvonilka (своя АТС Asterisk + бэкенд + ARI-мост)
+; этот endpoint не используется (регистрации нет, он безопасно загружается
+; в PJSIP). При желании можно закомментировать блок целиком.
+; Параметры (логин/пароль и SIP URI) выдаются в ElevenLabs Agents ->
+; Phone Numbers -> SIP trunking. Адрес сервера ElevenLabs: sip.rtc.elevenlabs.io.
+[elevenlabs-sip]
+type=endpoint
+transport=transport-udp
+context=from-elevenlabs
+disallow=all
+allow=ulaw
+allow=alaw
+outbound_auth=elevenlabs-sip-auth
+aors=elevenlabs-sip
+from_user=your-elevenlabs-sip-login
+from_domain=sip.rtc.elevenlabs.io
+direct_media=no
+rtp_symmetric=yes
+force_rport=yes
+rewrite_contact=yes
+timers=yes
+
+[elevenlabs-sip-auth]
+type=auth
+auth_type=userpass
+username=your-elevenlabs-sip-login
+password=change-me-elevenlabs-sip-password
+
+[elevenlabs-sip]
+type=aor
+contact=sip:sip.rtc.elevenlabs.io:5060
+qualify_frequency=30

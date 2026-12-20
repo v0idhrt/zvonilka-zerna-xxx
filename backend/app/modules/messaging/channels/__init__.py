@@ -1,0 +1,1 @@
+"""Pure messaging domain logic."""

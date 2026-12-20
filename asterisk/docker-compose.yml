@@ -1,0 +1,77 @@
+# ============================================================================
+# Zvonilka — self-hosted Asterisk + ARI <-> ElevenLabs мост
+#
+# Перед первым запуском скопируйте примеры конфигов:
+#   cd asterisk
+#   mkdir -p config
+#   cp pjsip.conf.example config/pjsip.conf
+#   cp extensions.conf.example config/extensions.conf
+#   cp ari.conf.example config/ari.conf
+#   cp http.conf.example config/http.conf
+#   cp .env.example .env   # создайте .env по образцу из README
+#   docker compose up -d
+#
+# Сеть: network_mode: host — Asterisk и мост работают в сети хоста напрямую.
+# Это самый надёжный вариант для SIP/RTP за NAT: порты не транслируются
+# Docker-ом, SDP содержит корректный адрес, а ARI и ExternalMedia доступны
+# по 127.0.0.1. Порты на хосте (откройте их в файрволе при необходимости):
+#   SIP:          5060/udp
+#   ARI / HTTP:   8088/tcp
+#   RTP (PJSIP):  10000-10100/udp  (диапазон задан в configs -> rtp.conf)
+#   ExternalMedia: 12000-12199/udp (UDP-сокеты моста, базовый 12000)
+# ============================================================================
+
+services:
+  asterisk:
+    image: andrius/asterisk:22
+    container_name: zvonilka-asterisk
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      TZ: ${TZ:-Europe/Moscow}
+    volumes:
+      # Монтируем только наши конфиги в /etc/asterisk, чтобы сохранить
+      # штатные modules.conf, asterisk.conf, logger.conf из образа.
+      - ./config/pjsip.conf:/etc/asterisk/pjsip.conf:ro
+      - ./config/extensions.conf:/etc/asterisk/extensions.conf:ro
+      - ./config/ari.conf:/etc/asterisk/ari.conf:ro
+      - ./config/http.conf:/etc/asterisk/http.conf:ro
+    configs:
+      - source: asterisk_rtp
+        target: /etc/asterisk/rtp.conf
+
+  ari-bridge:
+    image: node:22-alpine
+    container_name: zvonilka-ari-bridge
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      - asterisk
+    stop_grace_period: 15s
+    volumes:
+      - ./ari_elevenlabs_bridge.js:/app/ari_elevenlabs_bridge.js:ro
+    command: ["node", "/app/ari_elevenlabs_bridge.js"]
+    environment:
+      # Значения берутся из asterisk/.env (Compose читает его автоматически)
+      # либо из переменных окружения оболочки; ниже — безопасные дефолты.
+      ASTERISK_ARI_URL: ${ASTERISK_ARI_URL:-http://127.0.0.1:8088/ari}
+      ASTERISK_ARI_USERNAME: ${ASTERISK_ARI_USERNAME:-zvonilka}
+      ASTERISK_ARI_PASSWORD: ${ASTERISK_ARI_PASSWORD:-change-me-ari-password}
+      ASTERISK_STASIS_APP: ${ASTERISK_STASIS_APP:-zvonilka-ai}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+      ELEVENLABS_AGENT_ID: ${ELEVENLABS_AGENT_ID:-}
+      BACKEND_BASE_URL: ${BACKEND_BASE_URL:-http://127.0.0.1:8000}
+      EXTERNAL_MEDIA_HOST: ${EXTERNAL_MEDIA_HOST:-127.0.0.1}
+      EXTERNAL_MEDIA_PORT: ${EXTERNAL_MEDIA_PORT:-12000}
+      EXTERNAL_MEDIA_BIND_HOST: ${EXTERNAL_MEDIA_BIND_HOST:-0.0.0.0}
+
+configs:
+  # Ограничиваем диапазон RTP-портов Asterisk значениями 10000-10100.
+  # (Инлайн-configs поддерживаются Docker Compose v2.23+.)
+  asterisk_rtp:
+    content: |
+      [general]
+      rtpstart=10000
+      rtpend=10100
+      rtpchecksums=no
+      strictrtp=yes
