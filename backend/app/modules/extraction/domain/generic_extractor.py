@@ -5,6 +5,12 @@ from typing import Any
 
 from app.modules.campaigns.contracts import SchemaField
 
+from .address_parser import (
+    clean_address_stutters,
+    extract_street_or_address,
+    is_pure_street_turn,
+    strip_trailing_street_from_region,
+)
 from .clauses import extract_clean_slot_answer, extract_contact_name_from_text
 from .patterns import _ORG_RE
 from .ru_numbers import clean_org_name, normalize_russian_number_words, parse_ru_number
@@ -109,19 +115,24 @@ def _extract_district(text: str, agent_intent: str | None) -> str | None:
     dm = re.search(r"(?:в\s+)?([А-ЯЁа-яё\-]{3,25}(?:ском|ский|ского))\s+район[а-яё]*", text, re.IGNORECASE)
     if dm and "?" not in text:
         return f"{dm.group(1).strip()} район"
+    if is_pure_street_turn(text):
+        return None
     if agent_intent == "district":
-        return extract_clean_slot_answer(text, "district")
+        ans = extract_clean_slot_answer(text, "district")
+        return strip_trailing_street_from_region(ans) if ans else None
     return None
 
 
 def _extract_location(text: str, agent_intent: str | None) -> str | None:
+    if street := extract_street_or_address(text):
+        return street
     lm = re.search(
         r"(?:из\s+|от\s+|в\s+)?((?:станиц[аыеу]|ст\.|село|с\.|хутор|х\.|пос[её]лок|п\.|город|г\.)\s*[А-ЯЁ][а-яё\-]{2,25})",
         text,
         re.IGNORECASE,
     )
     if lm and "?" not in text:
-        return lm.group(1).strip(" .!?,")
+        return clean_address_stutters(lm.group(1))
     if agent_intent == "pickup_location":
         return extract_clean_slot_answer(text, "pickup_location")
     return None

@@ -197,18 +197,23 @@ def _extract_quality(
     is_buyer_question: bool, extracted: dict[str, Any],
 ) -> None:
     grade_val: str | None = None
-    gm = re.search(r"\b([345])\s*(?:-\s*(?:й|го)\s*)?класс", clean, re.IGNORECASE)
-    if gm and not is_buyer_question:
-        grade_val = f"{gm.group(1)} класс"
-    elif not is_buyer_question:
-        for pat, num_str in _RU_ORDINAL_GRADES:
-            if pat.search(clause) and (agent_intent == "grade" or re.search(r"класс", clause, re.IGNORECASE)):
-                grade_val = f"{num_str} класс"
-                break
-        if grade_val is None and agent_intent == "grade" and not is_non_metric_meta_clause:
-            bare_g = re.search(r"\b([345])\b", clean)
-            if bare_g:
-                grade_val = f"{bare_g.group(1)} класс"
+    if not is_buyer_question:
+        gm = re.search(r"\b([1-5])\s*(?:-\s*(?:й|го)\s*)?класс", clean, re.IGNORECASE)
+        has_fodder = bool(re.search(r"\bфураж(?:н[а-яё]*)?\b", clean, re.IGNORECASE))
+        crop_ctx = bool(re.search(r"\b(?:пшениц|пшенич|ячмен)[а-яё]*\b", clause, re.IGNORECASE))
+        if gm:
+            grade_val = f"{gm.group(1)} класс"
+        elif has_fodder and (agent_intent == "grade" or crop_ctx):
+            grade_val = "фураж"
+        else:
+            for pat, num_str in _RU_ORDINAL_GRADES:
+                if pat.search(clause) and (agent_intent == "grade" or re.search(r"класс", clause, re.IGNORECASE)):
+                    grade_val = f"{num_str} класс"
+                    break
+            if grade_val is None and agent_intent == "grade" and not is_non_metric_meta_clause:
+                bare_g = re.search(r"\b([1-5])\b", clean)
+                if bare_g:
+                    grade_val = f"{bare_g.group(1)} класс"
     if grade_val:
         extracted["grade"] = grade_val
 
@@ -255,11 +260,12 @@ def _extract_quality(
     for q_pat in (
         r"масличност[а-яё]*\s*\d+(?:[.,]\d+)?\s*%?",
         r"натур[а-яё]*\s*\d{3,4}",
-        r"гост[а-яё]*\b",
     ):
         qm = re.search(q_pat, clean, re.IGNORECASE)
         if qm:
             quality_parts.append(qm.group(0).strip())
+    if re.search(r"гост[а-яё]*\b", clean, re.IGNORECASE):
+        quality_parts.append("ГОСТ")
     if quality_parts:
         extracted["quality"] = ", ".join(quality_parts)
 

@@ -14,7 +14,7 @@ from .contracts import PostCallAnalysisResult
 from .domain.callbacks import resolve_callback_iso
 from .domain.funnel_engine import classify_outcome
 from .domain.item_merger import ItemMerger
-from .domain.provenance import initialize_scalar_fields
+from .domain.provenance import apply_llm_scalar_fallback, initialize_scalar_fields
 from .domain.transcript_extractor import extract_transcript
 from .llm_extractor import AsyncClient, try_llm_postcall_extraction
 
@@ -51,6 +51,7 @@ class ExtractionService:
             campaign, transcript, self._settings_manager.settings, http_client=http_client,
         )
         merger.apply_llm_fallback(llm_data, transcript)
+        apply_llm_scalar_fallback(campaign.schema_config.fields, fields, provenance, llm_data, transcript)
         items = merger.finish()
 
         outcome = classify_outcome(
@@ -62,6 +63,8 @@ class ExtractionService:
             timezone_name=campaign.delivery.timezone,
             reference_utc=reference_utc or self._clock.now_utc(),
         )
+        if callback_iso is None and outcome.callback_scheduled_at and call.callback_scheduled_at_iso:
+            callback_iso = call.callback_scheduled_at_iso
         return PostCallAnalysisResult(
             axes=outcome.axes,
             refusal_reason=outcome.refusal_reason,

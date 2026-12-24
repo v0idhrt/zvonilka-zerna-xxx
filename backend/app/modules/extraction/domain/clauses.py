@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 
+from .address_parser import clean_address_stutters
 from .patterns import (
     _CONTACT_NAME_RE,
     _CROP_NEGATION_RE,
@@ -93,9 +94,13 @@ def detect_agent_question_intent(agent_text: str) -> tuple[str | None, int | flo
         if pm:
             return "price_confirm", parse_ru_number(pm.group(1))
 
-    if re.search(r"в\s+каком\s+районе|какой\s+район", low):
+    if re.search(r"в\s+каком\s+районе|какой\s+район|территориально\s+где", low):
         return "district", None
-    if re.search(r"откуда\s+(?:именно\s+)?забирать|какой\s+насел[её]нн|какая\s+станиц|откуда\s+вывоз", low):
+    if re.search(
+        r"откуда\s+(?:именно\s+)?забирать|какой\s+насел[её]нн|какая\s+станиц|откуда\s+вывоз|"
+        r"это\s+улица\s+или|какой\s+адрес",
+        low,
+    ):
         return "pickup_location", None
     if re.search(r"сколько\s+тонн|какой\s+(?:у\s+вас\s+)?объ[её]м|в\s+каком\s+количестве", low):
         return "volume", None
@@ -141,9 +146,9 @@ def extract_clean_slot_answer(text: str, slot_kind: str) -> str | None:
     if "?" in candidate:
         return None
 
-    # Strip spoken hesitation fillers at the beginning
+    # Strip spoken hesitation fillers at the beginning (word-bounded to keep "Это", "Армавир", "Майкоп")
     candidate = re.sub(
-        r"^(?:(?:м+[\-–]*м*|э+[\-–]*э*|а+[\-–]*а*|ну+|слушайте|короче|значит|так|это)\s*[,.!—\-]*\s*)+",
+        r"^(?:(?:м+(?:[\-–]*м+)*|э+(?:[\-–]*э+)*|а+(?:[\-–]*а+)*|ну+|слушайте|короче|значит|так|это)\b\s*[,.!—\-]*\s*)+",
         "",
         candidate,
         flags=re.IGNORECASE,
@@ -164,13 +169,17 @@ def extract_clean_slot_answer(text: str, slot_kind: str) -> str | None:
         return None
 
     if slot_kind in {"district", "pickup_location", "delivery_destination"}:
-        cleaned_geo = re.sub(r"^(?:в|из|от|с|до|около|под)\s+", "", candidate, flags=re.IGNORECASE).strip(" .!?,")
+        if slot_kind == "pickup_location" and re.search(r"\b(?:и\s+есть|есть\s+станиц)\b", low):
+            return None
+        cleaned_geo = clean_address_stutters(
+            re.sub(r"^(?:в|из|от|с|до|около|под)\s+", "", candidate, flags=re.IGNORECASE)
+        )
         if not cleaned_geo or len(cleaned_geo) < 3:
             return None
         if re.search(r"\b(?:я|вы|вам|мне|мы|нас|сказал|говорю|плане|продаю|ничего|нет)\b", cleaned_geo, re.IGNORECASE):
             return None
         words = re.findall(r"[А-ЯЁа-яё\-]+", cleaned_geo)
-        if not words or len(words) > 5:
+        if not words or len(words) > 6:
             return None
         return cleaned_geo
 

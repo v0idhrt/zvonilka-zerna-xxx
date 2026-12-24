@@ -57,9 +57,14 @@ _RU_ALL_NUM_WORDS = (
     | _RU_THOUSAND_WORDS
 )
 _RU_ORDINAL_GRADES: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"\bперв(?:ого|ый|ым|ому|ая|ой|ое|ую)\b", re.IGNORECASE), "1"),
+    (re.compile(r"\bвтор(?:ого|ой|ым|ому|ая|ое|ую)\b", re.IGNORECASE), "2"),
     (re.compile(r"\bтреть(?:его|ий|им|ему|я|ей)\b", re.IGNORECASE), "3"),
     (re.compile(r"\bчетв[её]рт(?:ого|ый|ым|ому|ая|ой)\b", re.IGNORECASE), "4"),
     (re.compile(r"\bпят(?:ого|ый|ым|ому|ая|ой)\b", re.IGNORECASE), "5"),
+    (re.compile(r"\bтройк[а-яё]*\b", re.IGNORECASE), "3"),
+    (re.compile(r"\bчетв[её]рк[а-яё]*\b", re.IGNORECASE), "4"),
+    (re.compile(r"\bпят[её]рк[а-яё]*\b", re.IGNORECASE), "5"),
 ]
 
 
@@ -111,6 +116,9 @@ def normalize_russian_number_words(text: str) -> str:
     out = re.sub(r"\bполтор[ыа]\s+тысяч[аи]?\b", "1500", out, flags=re.IGNORECASE)
     out = re.sub(r"\bполрубля\b", "0.5 рубля", out, flags=re.IGNORECASE)
     out = re.sub(r"\bполтонны\b", "0.5 тонны", out, flags=re.IGNORECASE)
+    out = re.sub(r"\bполтинник[а-яё]*\b", "50", out, flags=re.IGNORECASE)
+    out = re.sub(r"\bполсотн[а-яё]*\b", "50", out, flags=re.IGNORECASE)
+    out = re.sub(r"\bсот(?:к[а-яё]*|н[а-яё]*)\b", "100", out, flags=re.IGNORECASE)
     out = re.sub(r"\b(\d+)\s+тысяч[аи]?\b", lambda m: str(int(m.group(1)) * 1000), out, flags=re.IGNORECASE)
 
     # Tokenize keeping separators so we can rebuild cleanly

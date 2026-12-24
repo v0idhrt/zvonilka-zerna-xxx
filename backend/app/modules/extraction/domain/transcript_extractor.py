@@ -7,6 +7,7 @@ from typing import Any
 from app.modules.calls.contracts import ProvenanceEntry, TranscriptTurn
 from app.modules.campaigns.contracts import SchemaConfig
 
+from .address_parser import extract_standalone_house_number, merge_house_number_into_address
 from .agro_extractor import extract_agro_clause_fields
 from .callbacks import extract_callback_text, is_inbound_callback
 from .clauses import (
@@ -77,11 +78,22 @@ def _merge_scalar_turn(
     intent: str | None,
 ) -> None:
     values = extract_scalar_values(schema.fields, text, intent)
+    if (
+        "pickup_location" in fields
+        and "pickup_location" not in values
+        and intent in {None, "district", "pickup_location"}
+        and (house_num := extract_standalone_house_number(text))
+    ):
+        merged_addr = merge_house_number_into_address(fields.get("pickup_location"), house_num)
+        if merged_addr:
+            values["pickup_location"] = merged_addr
     if "callback_at" in fields:
+        cb_prov = provenance.get("extracted_fields.callback_at")
+        has_tool_cb = cb_prov is not None and cb_prov.source_type == "tool_call"
         if is_inbound_callback(text):
             fields["callback_at"] = None
             provenance.pop("extracted_fields.callback_at", None)
-        elif callback := extract_callback_text(text, intent):
+        elif not has_tool_cb and (callback := extract_callback_text(text, intent)):
             values["callback_at"] = callback
     for name, value in values.items():
         fields[name] = value

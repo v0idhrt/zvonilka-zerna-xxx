@@ -83,6 +83,10 @@ class ItemMerger:
                 self.provenance[f"items[{index}].{self.key_column}"] = source
         elif fields:
             index = self._find_target_without_key(source.quote or "", agent_crop, agent_intent)
+            if index is None and agent_crop:
+                index = len(self.items)
+                self.items.append(self._new_row({self.key_column: agent_crop}))
+                self.provenance[f"items[{index}].{self.key_column}"] = source
         else:
             return
         if index is None:
