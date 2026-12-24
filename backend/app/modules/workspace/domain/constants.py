@@ -4,6 +4,8 @@ import re
 from typing import Any
 
 AGRO = "agro-procurement-default"
+AGRO_ANNA = "agro-procurement-anna"
+AGRO_CAMPAIGN_IDS = frozenset({AGRO, AGRO_ANNA})
 PROFILE = "voximplant_ru"
 ASTERISK_PROFILE = "asterisk"
 ASTERISK_MOBILE_PROFILE = "asterisk_mobile"

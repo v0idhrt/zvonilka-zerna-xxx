@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 from app.modules.campaigns.public import CampaignConfig, SchemaField
 from app.modules.workspace.domain.constants import (
     AGRO,
+    AGRO_CAMPAIGN_IDS,
     ASTERISK_MOBILE_PROFILE,
     ASTERISK_PROFILE,
     NEXT_ACTIONS,
@@ -14,6 +15,7 @@ from app.modules.workspace.domain.constants import (
 )
 from app.modules.workspace.domain.primitives import (
     active_config,
+    compile_agent_audio_fields,
     index_rows,
     select_resources,
     valid_voice_id,
@@ -117,7 +119,7 @@ def _is_dialog_untouched(
         old_tools = select_resources(old_c.get("tools", []), old_voice["tools"], old_v.get("tools", []))
         same_scenario = (
             scenario_content(c) == scenario_content(old_c)
-            if c["id"] == AGRO
+            if c["id"] in AGRO_CAMPAIGN_IDS
             else script == compile_script(old_c, old_agent, old_docs, old_tools)
         )
         return (
@@ -125,7 +127,7 @@ def _is_dialog_untouched(
             and goal in (old_c.get("goal"), previous_kb.goal)
             and intro in (resolve_intro(old_c, old_agent), previous_kb.first_message)
         )
-    if c["id"] == AGRO:
+    if c["id"] in AGRO_CAMPAIGN_IDS:
         seed = build_default_scenario(previous, c.get("knowledge", []), c.get("tools", []))
         return goal == previous_kb.goal and intro == previous_kb.first_message and c.get("scenario") == seed
     return False
@@ -196,19 +198,20 @@ def _compile_dialog_kb(
     default_tts_speed: float,
 ) -> Row:
     previous_kb = previous.dialog_kb if previous else None
+    raw_voice = agent.get("voiceId") or agent.get("voice")
     voice_id = (
-        valid_voice_id(agent.get("voice"))
-        if c["id"] != AGRO or agent.get("voice") != default_voice_id
+        valid_voice_id(raw_voice) or (previous_kb.voice_id if previous_kb else None)
+        if c["id"] != AGRO or raw_voice != default_voice_id
         else None
     )
     tts_speed = (
         float(agent["speed"])
         if agent.get("speed") and (c["id"] != AGRO or float(agent["speed"]) != default_tts_speed)
-        else None
+        else (previous_kb.tts_speed if previous_kb and c["id"] != AGRO else None)
     )
     return {
-        "agent_name": agent.get("name") or "Александр",
-        "role": agent.get("role") or "Менеджер",
+        "agent_name": agent.get("name") or (previous_kb.agent_name if previous_kb else "Александр"),
+        "role": agent.get("role") or (previous_kb.role if previous_kb else "Менеджер"),
         "company_name": agent.get("company") or (previous_kb.company_name if previous_kb else c["name"]),
         "goal": goal,
         "first_message": previous_kb.first_message if untouched and previous_kb else format_spoken(intro),
@@ -216,6 +219,7 @@ def _compile_dialog_kb(
         "objection_handlers": previous_kb.objection_handlers if untouched and previous_kb else {},
         "voice_id": voice_id,
         "tts_speed": tts_speed,
+        **compile_agent_audio_fields(agent, previous_kb),
         "kb_documents": [
             {
                 "id": doc.get("backendId") or doc["id"],

@@ -4,6 +4,8 @@ from app.modules.campaigns.public import CampaignConfig, SchemaField
 from app.modules.workspace.domain.constants import (
     ACTIVE_STATUSES,
     AGRO,
+    AGRO_ANNA,
+    AGRO_CAMPAIGN_IDS,
     ASTERISK_MOBILE_PROFILE,
     ASTERISK_PROFILE,
     COLORS,
@@ -40,22 +42,45 @@ def _project_agent(
     *, default_voice_id: str, default_tts_speed: float, now: str,
 ) -> tuple[str, Row]:
     dkb = camp.dialog_kb
-    agent_id = "agent-yugagro" if camp.id == AGRO else c.get("agent") or f"agent-{camp.id}"
+    agent_id = (
+        "agent-yugagro"
+        if camp.id == AGRO
+        else "agent-yugagro-anna"
+        if camp.id == AGRO_ANNA
+        else c.get("agent") or f"agent-{camp.id}"
+    )
     current_agent = agent_rows.get(agent_id, {})
+    base_agent = old_version.get("agent") or current_agent
+    resolved_voice = (
+        dkb.voice_id
+        or (current_agent.get("voice") if camp.id != AGRO else "")
+        or default_voice_id
+        or "Александр (Kryukov)"
+    )
+    default_portrait = "2" if camp.id == AGRO_ANNA else "1"
     agent = {
-        **(old_version.get("agent") or current_agent),
+        **base_agent,
         "id": agent_id, "name": dkb.agent_name or "Александр", "role": dkb.role, "company": dkb.company_name,
-        "voice": (
-            dkb.voice_id
-            or (current_agent.get("voice") if camp.id != AGRO else "")
-            or default_voice_id
-            or "Александр (Kryukov)"
-        ),
+        "voice": resolved_voice,
+        "voiceId": dkb.voice_id or base_agent.get("voiceId") or "",
+        "gender": dkb.agent_gender or base_agent.get("gender") or "",
         "lang": "ru-RU", "speed": str(dkb.tts_speed if dkb.tts_speed is not None else default_tts_speed),
-        "status": "Готов", "intro": dkb.first_message, "portrait": current_agent.get("portrait") or "1",
+        "stability": str(dkb.tts_stability) if dkb.tts_stability is not None else base_agent.get("stability", ""),
+        "similarityBoost": (
+            str(dkb.tts_similarity_boost)
+            if dkb.tts_similarity_boost is not None
+            else base_agent.get("similarityBoost", "")
+        ),
+        "filterPreset": dkb.filter_preset or base_agent.get("filterPreset", ""),
+        "roomReverb": dkb.room_reverb or base_agent.get("roomReverb", ""),
+        "distance": str(dkb.audio_distance) if dkb.audio_distance is not None else base_agent.get("distance", ""),
+        "bgSound": dkb.bg_sound or base_agent.get("bgSound", ""),
+        "bgVolume": str(dkb.bg_volume) if dkb.bg_volume is not None else base_agent.get("bgVolume", ""),
+        "gainDb": str(dkb.gain_db) if dkb.gain_db is not None else base_agent.get("gainDb", ""),
+        "status": "Готов", "intro": dkb.first_message, "portrait": current_agent.get("portrait") or default_portrait,
         "created": current_agent.get("created") or now, "updated": current_agent.get("updated") or now,
     }
-    if not current_agent or camp.id == AGRO or current_agent == old_version.get("agent"):
+    if not current_agent or camp.id in AGRO_CAMPAIGN_IDS or current_agent == old_version.get("agent"):
         agent_rows[agent_id] = agent
     return agent_id, agent
 
@@ -128,9 +153,9 @@ def _project_schema_and_funnel(camp: CampaignConfig, c: Row) -> tuple[Row, list[
     prior_stages = {stage["name"]: stage for stage in c.get("funnel", [])}
     funnel = [
         {
-            "id": f"agro{i}" if camp.id == AGRO else f"stage-{i}",
+            "id": f"agro{i}" if camp.id == AGRO else (f"anna{i}" if camp.id == AGRO_ANNA else f"stage-{i}"),
             "color": COLORS[i % len(COLORS)],
-            "final": i in (0, 4) and camp.id == AGRO,
+            "final": i in (0, 4) and camp.id in AGRO_CAMPAIGN_IDS,
             **prior_stages.get(name, {}),
             "name": name,
         }
@@ -152,7 +177,7 @@ def _build_campaign_config(
     return {
         **c, "id": camp.id, "name": camp.name, "goal": camp.dialog_kb.goal, "agent": agent_id,
         "description": c.get("description", ""),
-        "expected": c.get("expected", "Предложения поставщиков" if camp.id == AGRO else ""),
+        "expected": c.get("expected", "Предложения поставщиков" if camp.id in AGRO_CAMPAIGN_IDS else ""),
         "instructions": c.get("instructions", ""), "contacts": list(c.get("contacts", [])),
         "scenario": c.get("scenario") or build_default_scenario(camp, knowledge, tool_ids),
         "schema": schema, "funnel": funnel, "rules": c.get("rules", []),

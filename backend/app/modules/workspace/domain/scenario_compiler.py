@@ -6,7 +6,7 @@ from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from app.modules.campaigns.public import CampaignConfig, ExternalActionConfig
-from app.modules.workspace.domain.constants import AGRO, SCENARIO_NODE_FIELDS, Row
+from app.modules.workspace.domain.constants import AGRO, AGRO_CAMPAIGN_IDS, SCENARIO_NODE_FIELDS, Row
 from app.modules.workspace.domain.primitives import (
     index_rows,
     mock_absolute,
@@ -20,7 +20,7 @@ def build_default_scenario(
     knowledge: list[str],
     tools: list[str],
 ) -> Row:
-    agro = campaign.id == AGRO
+    agro = campaign.id in AGRO_CAMPAIGN_IDS
     nodes: list[Row] = []
 
     def add_node(node_id: str, kind: str, name: str, x: int, y: int, text: str = "", **extra: Any) -> None:
@@ -59,7 +59,8 @@ def build_default_scenario(
         {"id": f"edge-{i}", "source": source, "target": target, "label": label}
         for i, (source, target, label) in enumerate(links)
     ]
-    return {"id": "agro" if agro else f"scenario-{campaign.id}", "name": campaign.name, "nodes": nodes, "edges": edges}
+    scenario_id = "agro" if campaign.id == AGRO else ("agro-anna" if agro else f"scenario-{campaign.id}")
+    return {"id": scenario_id, "name": campaign.name, "nodes": nodes, "edges": edges}
 
 
 def parse_headers(value: Any) -> dict[str, str]:

@@ -248,3 +248,26 @@ async def test_archived_campaign_history_tool_provenance_and_port_binding(tmp_pa
         assert by_id(db["calls"], "arch-call")["status"] == "Перезвонить позже"
         attempt = db["voice"]["attempts"]["arch-call"]
         assert attempt["tools"][0]["key"] == "idem-1"
+
+
+async def test_hydrate_does_not_autofill_new_contact_list_or_resurrect_archived(tmp_path: Path) -> None:
+    env = build_workspace_env(tmp_path)
+    camp = env.campaigns.get_campaign("agro-procurement-default")
+    env.contacts.save_contact(ContactRecord(
+        id="cnt-arch-test", campaign_id=camp.id, phone="+79185550011", raw_phone="+79185550011",
+        supplier_name="КФХ Рассвет", contact_name="КФХ Рассвет", created_at="2026-12-23T19:00:00Z",
+    ))
+    seed_db = {
+        "contacts": [{"id": "c-arch", "phone": "+79185550011", "name": "КФХ Рассвет", "archived": "1"}],
+        "voice": {
+            "lists": [
+                {"id": "custom-test", "name": "test", "contacts": [], "updated": "2026-12-23T19:00:00"},
+                {"id": "base", "name": "Поставщики", "contacts": [], "updated": "2026-12-23T19:00:00"},
+            ]
+        },
+    }
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=env.app), base_url="http://test") as client:
+        db = (await client.post("/api/workspace/hydrate", json={"db": seed_db})).json()["db"]
+    lists = {lst["id"]: lst for lst in db["voice"]["lists"]}
+    assert lists["custom-test"]["contacts"] == []
+    assert "c-arch" not in lists["base"]["contacts"]

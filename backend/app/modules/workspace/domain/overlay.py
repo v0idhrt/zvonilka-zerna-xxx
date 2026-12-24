@@ -45,9 +45,10 @@ def _add_projected_contact(
         supplier=supplier or "",
         region=region or "",
     )
-    if campaign_id in audiences:
-        audiences[campaign_id][contact["id"]] = None
-    list_contacts[contact["id"]] = None
+    if not contact.get("archived"):
+        if campaign_id in audiences:
+            audiences[campaign_id][contact["id"]] = None
+        list_contacts[contact["id"]] = None
     return contact
 
 
@@ -216,7 +217,7 @@ def apply_backend_overlay(
     backend_contacts = {(contact.campaign_id, phone_key(contact.phone)): contact for contact in contacts}
     if not voice["lists"]:
         voice["lists"].append({"id": "base", "name": "Поставщики", "contacts": [], "updated": now})
-    first_list = voice["lists"][0]
+    first_list = next((lst for lst in voice["lists"] if lst.get("id") == "base"), voice["lists"][-1])
     list_contacts = dict.fromkeys(first_list["contacts"])
     audiences = {key: dict.fromkeys(v["config"]["contacts"]) for key, v in configs.items()}
 

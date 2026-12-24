@@ -121,3 +121,38 @@ def active_config(db: Row, row: Row, versions: dict[str, Row]) -> tuple[Row, Row
     version = versions.get(row.get("activeVersion"), {})
     c = version.get("config") or db["voice"]["drafts"].get(row["id"]) or {}
     return c, version
+
+
+def _pick_float(agent: Row, key: str, previous_kb: Any, attr: str) -> float | None:
+    if key not in agent:
+        return getattr(previous_kb, attr, None)
+    raw = agent.get(key)
+    if raw is None or str(raw).strip() == "":
+        return None
+    try:
+        return float(str(raw).replace(",", "."))
+    except (TypeError, ValueError):
+        return getattr(previous_kb, attr, None)
+
+
+def _pick_str(agent: Row, key: str, previous_kb: Any, attr: str) -> str | None:
+    if key not in agent:
+        return getattr(previous_kb, attr, None)
+    clean = str(agent.get(key) or "").strip()
+    return clean or None
+
+
+def compile_agent_audio_fields(agent: Row, previous_kb: Any) -> Row:
+    gender = _pick_str(agent, "gender", previous_kb, "agent_gender")
+    return {
+        "agent_gender": gender if gender in {"male", "female"} else None,
+        "tts_stability": _pick_float(agent, "stability", previous_kb, "tts_stability"),
+        "tts_similarity_boost": _pick_float(agent, "similarityBoost", previous_kb, "tts_similarity_boost"),
+        "filter_preset": _pick_str(agent, "filterPreset", previous_kb, "filter_preset"),
+        "audio_distance": _pick_float(agent, "distance", previous_kb, "audio_distance"),
+        "room_reverb": _pick_str(agent, "roomReverb", previous_kb, "room_reverb"),
+        "bg_sound": _pick_str(agent, "bgSound", previous_kb, "bg_sound"),
+        "bg_volume": _pick_float(agent, "bgVolume", previous_kb, "bg_volume"),
+        "bg_noise_id": _pick_str(agent, "bgNoiseId", previous_kb, "bg_noise_id"),
+        "gain_db": _pick_float(agent, "gainDb", previous_kb, "gain_db"),
+    }

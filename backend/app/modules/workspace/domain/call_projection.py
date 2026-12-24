@@ -206,6 +206,7 @@ def project_call(
     upsert_row(
         calls, call.attempt_id, name=contact["name"], contact=contact["id"], company=contact["company"],
         campaign=call.campaign_id, agent=c["agent"], version=version["id"], created=created, updated=updated,
+        startedAt=call.created_at,
         stage=stage, business=stage, next=axes.next_action, decision=axes.refusal_status,
         status=resolve_call_status(call, live), live="1" if live else "", duration=str(duration),
         recordingUrl=recording, reason=call.refusal_reason or "",
