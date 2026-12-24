@@ -224,3 +224,19 @@ async def test_router_endpoints_delegate_to_service(tmp_path: Path) -> None:
         )
         assert wh.status_code == 200 and wh.json()["deduplicated"] is False
     assert calls.get_call(attempt_id) is not None
+
+
+async def test_voximplant_dial_error_marks_call_failed_and_completed(tmp_path: Path) -> None:
+    def err_handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"error": {"code": 500, "msg": "Rule failed"}})
+
+    service, calls, _, _, _ = _make(tmp_path, handler=err_handler, live=True)
+    campaign = service.get_campaign("agro-procurement-default")
+    res = await service.dial(
+        VoximplantDialRequest(campaign_id=campaign.id, to="+79186316811", attempt_id="att_vox_fail"),
+        campaign,
+    )
+    assert res["ok"] is False
+    failed = calls.get_call("att_vox_fail")
+    assert failed is not None
+    assert failed.axes.tech_status == "failed" and failed.completed_at is not None

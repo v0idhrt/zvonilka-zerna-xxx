@@ -1595,11 +1595,18 @@ async function handleSilenceTimeout(session) {
     return;
   }
   session.terminalEventSent = true;
+  const hasUserSpeech =
+    Array.isArray(session.transcript) &&
+    session.transcript.some((turn) => turn && turn.role === "user" && String(turn.text || "").trim());
+  const eventType = hasUserSpeech ? "completed" : "silence_timeout";
   logInfo(
-    `Сессия ${session.attemptId}: тишина ${session.silenceHangupSeconds}с — завершаем звонок`,
+    `Сессия ${session.attemptId}: тишина ${session.silenceHangupSeconds}с — завершаем звонок (${eventType})`,
   );
-  await sendCallEvent(session, "silence_timeout", {
-    metadata: { silence_hangup_seconds: session.silenceHangupSeconds },
+  await sendCallEvent(session, eventType, {
+    metadata: {
+      silence_hangup_seconds: session.silenceHangupSeconds,
+      ended_by: hasUserSpeech ? "silence_after_dialog" : "silence_timeout",
+    },
   });
   await hangupChannel(session, "normal");
   await cleanupSession(session);

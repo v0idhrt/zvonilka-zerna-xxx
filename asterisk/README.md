@@ -232,7 +232,7 @@ docker compose exec asterisk asterisk -rx "pjsip show contacts"
 
    ```ini
    [general]
-   interval=10
+   interval=2
    [adapter]
    id=laptop
    address=<адрес Bluetooth ноутбука>

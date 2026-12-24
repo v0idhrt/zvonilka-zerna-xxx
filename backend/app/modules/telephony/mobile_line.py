@@ -60,14 +60,34 @@ class MobileLine:
             "device": "Samsung Galaxy S21 Ultra", "message": problem or messages.get(state, self.detail),
         }
 
+    async def _settle_initial(self) -> None:
+        try:
+            await self.host.ensure()
+        except HOST_ERRORS:
+            self.state = "error"
+            self.detail = "Проверьте контейнер zvonilka-mobile, Docker и Node.js."
+            return
+        for attempt in range(14):
+            await self._refresh()
+            if self.state != "connecting":
+                return
+            if attempt >= 2 and not await self.host.is_bluez_connected():
+                return
+            await asyncio.sleep(0.25)
+
     async def connect(self) -> dict[str, Any]:
         async with self.lock:
-            if self.host.problem() or self.enabled:
+            if self.host.problem():
+                return self.status()
+            if self.enabled:
+                if self.state == "connecting":
+                    await self._settle_initial()
                 return self.status()
             self.enabled = True
             self.started_at = monotonic()
             self.state = "connecting"
-            self.worker = asyncio.create_task(self._supervise())
+            await self._settle_initial()
+            self.worker = asyncio.create_task(self._supervise(initial_delay=True))
             return self.status()
 
     async def disconnect(self, *, shutdown: bool = False) -> dict[str, Any]:
@@ -106,7 +126,9 @@ class MobileLine:
             elif self.missing_since is None:
                 self.missing_since = monotonic()
 
-    async def _supervise(self) -> None:
+    async def _supervise(self, *, initial_delay: bool = False) -> None:
+        if initial_delay and self.enabled:
+            await asyncio.sleep(3 if self.state != "error" else 6)
         while self.enabled:
             try:
                 async with self.lock:

@@ -238,8 +238,54 @@ async def test_asterisk_webhook_idempotency_and_silence_timeout(tmp_path: Path) 
     assert port.completed[-1]["tech_status"] == "no_answer"
     assert timeout["axes"]["tech_status"] == "no_answer"
 
+    calls.create_call_session(
+        campaign, phone="+79187776658", attempt_id="att_ast_to_spoken", tech_status="answered"
+    )
+    spoken_timeout = await service.handle_asterisk_webhook_event(AsteriskCallEventRequest(
+        event_id="a_2_spoken", attempt_id="att_ast_to_spoken", event_type="silence_timeout",
+        phone="+79187776658",
+        transcript=[{"role": "user", "text": "Семечка есть на продажу.", "timestamp_sec": 12.0}],
+    ))
+    assert spoken_timeout["deduplicated"] is False
+    assert port.completed[-1]["attempt_id"] == "att_ast_to_spoken"
+    assert port.completed[-1]["tech_status"] == "answered"
+    assert spoken_timeout["axes"]["tech_status"] == "answered"
+
     calls.create_call_session(campaign, phone="+79187776657", attempt_id="att_ast_ring")
     ring = await service.handle_asterisk_webhook_event(AsteriskCallEventRequest(
         event_id="a_3", attempt_id="att_ast_ring", event_type="ringing",
     ))
     assert ring["deduplicated"] is False and ring["axes"]["tech_status"] == "ringing"
+
+
+async def test_asterisk_dial_failure_marks_call_failed_and_completed(tmp_path: Path) -> None:
+    def fail_handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("All connection attempts failed", request=request)
+
+    service, calls, _, _, _ = make_service(tmp_path / "exc", handler=fail_handler, asterisk=True)
+    campaign = service.get_campaign("agro-procurement-default")
+    try:
+        res_exc = await service.dial_asterisk(
+            AsteriskDialRequest(campaign_id=campaign.id, to="+79186316811", attempt_id="att_ast_fail_exc"),
+            campaign,
+        )
+        assert res_exc["ok"] is False
+    except Exception:
+        pass
+    failed_exc = calls.get_call("att_ast_fail_exc")
+    assert failed_exc is not None
+    assert failed_exc.axes.tech_status == "failed" and failed_exc.completed_at is not None
+
+    def err_handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(500, json={"message": "Channel unavailable"})
+
+    service_err, calls_err, _, _, _ = make_service(tmp_path / "err", handler=err_handler, asterisk=True)
+    campaign_err = service_err.get_campaign("agro-procurement-default")
+    res = await service_err.dial_asterisk(
+        AsteriskDialRequest(campaign_id=campaign_err.id, to="+79186316811", attempt_id="att_ast_fail_err"),
+        campaign_err,
+    )
+    assert res["ok"] is False
+    failed_err = calls_err.get_call("att_ast_fail_err")
+    assert failed_err is not None
+    assert failed_err.axes.tech_status == "failed" and failed_err.completed_at is not None

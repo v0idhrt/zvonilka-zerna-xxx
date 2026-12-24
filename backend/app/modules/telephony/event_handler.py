@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Awaitable
 from typing import Any
 
 from app.kernel.clock import utc_now_iso
@@ -49,6 +50,37 @@ def mark_call_hung_up(
     call.completed_at = call.completed_at or call.created_at
     calls.save_call(call)
     contacts.apply_call_outcome(build_contact_outcome_update(call))
+
+
+def mark_call_failed(
+    call: CallRecord,
+    *,
+    calls: CallsService,
+    contacts: ContactsService,
+) -> None:
+    if call.completed_at is not None:
+        return
+    call.axes.tech_status = "failed"
+    call.completed_at = utc_now_iso()
+    calls.save_call(call)
+    contacts.apply_call_outcome(build_contact_outcome_update(call))
+
+
+async def run_provider_dial(
+    call: CallRecord,
+    dial_coro: Awaitable[dict[str, Any]],
+    *,
+    calls: CallsService,
+    contacts: ContactsService,
+) -> dict[str, Any]:
+    try:
+        response = await dial_coro
+    except Exception:
+        mark_call_failed(call, calls=calls, contacts=contacts)
+        raise
+    if "error" in response:
+        mark_call_failed(call, calls=calls, contacts=contacts)
+    return response
 
 
 async def _complete_call(
@@ -131,9 +163,13 @@ async def process_call_event(
             postcall_port=postcall_port,
         )
     elif event.event_type == "silence_timeout":
+        has_user_speech = any(
+            turn.role == "user" and turn.text.strip()
+            for turn in (event.transcript or call.transcript)
+        )
         call = await _complete_call(
-            call, campaign, event, "no_answer", calls=calls, contacts=contacts,
-            postcall_port=postcall_port,
+            call, campaign, event, "answered" if has_user_speech else "no_answer",
+            calls=calls, contacts=contacts, postcall_port=postcall_port,
         )
     elif event.event_type == "completed":
         call = await _complete_call(

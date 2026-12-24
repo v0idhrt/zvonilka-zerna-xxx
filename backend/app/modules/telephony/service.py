@@ -26,7 +26,7 @@ from app.modules.telephony.contracts import (
     VoximplantHangupRequest,
 )
 from app.modules.telephony.dial_responses import blocked_dial_response
-from app.modules.telephony.event_handler import mark_call_hung_up, process_call_event
+from app.modules.telephony.event_handler import mark_call_hung_up, process_call_event, run_provider_dial
 from app.modules.telephony.mobile_host import MobileHost
 from app.modules.telephony.mobile_line import MOBILE, MobileLine
 
@@ -142,7 +142,9 @@ class TelephonyService:
                     "для боевого вызова StartScenarios)."
                 ),
             }
-        vox_json = await self._client.execute_start_scenarios(custom_data)
+        vox_json = await run_provider_dial(
+            call, self._client.execute_start_scenarios(custom_data), calls=self._calls, contacts=self._contacts,
+        )
         return {
             "ok": "error" not in vox_json,
             "mode": "live",

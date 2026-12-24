@@ -10,7 +10,7 @@ from app.modules.speech.public import normalize_phone_e164
 from app.modules.telephony.asterisk_adapter import AsteriskClient
 from app.modules.telephony.contracts import AsteriskDialRequest, AsteriskHangupRequest
 from app.modules.telephony.dial_responses import blocked_dial_response
-from app.modules.telephony.event_handler import mark_call_hung_up
+from app.modules.telephony.event_handler import mark_call_hung_up, run_provider_dial
 
 
 class AsteriskOperations:
@@ -90,7 +90,9 @@ class AsteriskOperations:
                     "ASTERISK_ARI_PASSWORD для боевого вызова ARI)."
                 ),
             }
-        asterisk_response = await self._client.originate_call(payload)
+        asterisk_response = await run_provider_dial(
+            call, self._client.originate_call(payload), calls=self._calls, contacts=self._contacts,
+        )
         return {
             "ok": "error" not in asterisk_response,
             "mode": "live",
