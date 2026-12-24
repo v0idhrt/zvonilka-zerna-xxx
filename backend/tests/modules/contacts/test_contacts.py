@@ -237,3 +237,30 @@ def test_apply_call_outcome_callback_schedule_and_complete_clear(tmp_path: Path)
     reloaded = _find(tmp_path, "+79997778899")
     assert reloaded.next_call_at is None
     assert reloaded.last_attempt_id == "att-4"
+
+
+async def test_cancel_callback_endpoint_clears_retry_and_callback(tmp_path: Path) -> None:
+    app, service = _make_app(tmp_path)
+    service.save_contact(
+        ContactRecord(
+            id="cnt-cancel",
+            campaign_id="agro-procurement-anna",
+            phone="+79881825194",
+            raw_phone="+79881825194",
+            axes=CallAxes(tech_status="no_answer", funnel_stage="Ожидание дозвона", next_action="retry"),
+            next_call_at="2026-12-24T16:57:02Z",
+            created_at="2026-12-24T16:00:00Z",
+        )
+    )
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver") as client:
+        res = await client.post(
+            "/api/contacts/cancel-callback",
+            json={"campaign_id": "agro-procurement-anna", "phone": "+79881825194"},
+        )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["ok"] is True and body["cancelled"] is True
+    updated = service.find_by_phone("+79881825194", "agro-procurement-anna")
+    assert updated is not None
+    assert updated.next_call_at is None
+    assert updated.axes.next_action == "complete"

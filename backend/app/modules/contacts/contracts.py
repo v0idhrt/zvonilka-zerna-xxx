@@ -46,3 +46,8 @@ class ContactCallOutcomeUpdate(BaseModel):
     callback_scheduled_at_iso: str | None = None
     supplier_name: str | None = None
     callback_crop: str | None = None
+
+
+class CancelCallbackRequest(BaseModel):
+    campaign_id: str
+    phone: str

@@ -52,7 +52,7 @@ class ContactsRepository:
                     sched = update.callback_scheduled_at_iso or update.callback_scheduled_at
                     if sched:
                         contact.next_call_at = sched
-                    elif update.axes.next_action == "complete":
+                    elif update.axes.next_action in {"complete", "manager_review"}:
                         contact.next_call_at = None
                     if update.axes.next_action == "retry":
                         contact.retry_count += 1
@@ -90,3 +90,20 @@ class ContactsRepository:
                     contact.axes.next_action = "retry"
                     contact.next_call_at = now_iso
             collection.persist()
+
+    def cancel_callback(self, phone: str, campaign_id: str) -> ContactRecord | None:
+        collection = self._collection
+        updated: ContactRecord | None = None
+        with collection.lock:
+            for contact in collection.values():
+                if contact.phone == phone and contact.campaign_id == campaign_id:
+                    contact.next_call_at = None
+                    if contact.axes.tech_status == "queued":
+                        contact.dialer_eligible = False
+                        contact.axes.next_action = "complete"
+                    elif contact.axes.next_action in {"retry", "callback_evening", "schedule_date"}:
+                        contact.axes.next_action = "complete"
+                    updated = contact
+            if updated is not None:
+                collection.persist()
+        return updated

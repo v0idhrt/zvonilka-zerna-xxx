@@ -176,3 +176,87 @@ async def test_postcall_counter_questions_inbound_callback_and_history_isolation
         await client.post("/api/webrtc/session", json={"phone": "+79187770044", "supplier_name": "КФХ Волков", "auto_sync": False, "fresh_call": True})
     ).json()
     assert fresh_sess["dynamic_variables"]["previous_touches_summary"] == "первый звонок"
+
+
+async def test_partial_offer_callback_and_live_schedule_callback_e2e(
+    client: httpx.AsyncClient,
+    container: RuntimeContainer,
+) -> None:
+    from datetime import timedelta
+
+    from app.kernel.clock import parse_iso_utc
+    from app.modules.contacts.public import ContactRecord
+    from app.modules.dialer.public import is_contact_due
+
+    campaign = container.campaigns.get_campaign("agro-procurement-default")
+    container.contacts_repo.save(ContactRecord(
+        id="cnt-att-590e0c33", campaign_id=campaign.id, phone="+79187770055",
+        raw_phone="+79187770055", supplier_name="ИП Иванов", contact_name="ИП Иванов",
+        created_at="2026-12-23T18:50:00Z",
+    ))
+    s_post = (await client.post("/api/webrtc/session", json={"phone": "+79187770055", "supplier_name": "ИП Иванов", "auto_sync": False})).json()
+    assert "schedule_callback" in s_post["client_tools"]
+    c_post = (
+        await client.post(
+            f"/api/calls/{s_post['attempt_id']}/complete",
+            json={
+                "tech_status": "answered",
+                "transcript": [
+                    {"role": "agent", "text": "Территориально в каком районе у вас пшеница лежит?", "timestamp_sec": 23.1},
+                    {"role": "user", "text": "А-а-а, да, есть, э-э-э, пшеница.", "timestamp_sec": 24.0},
+                    {"role": "user", "text": "А-а-а, Яблоновка, Краснодарский край.", "timestamp_sec": 37.5},
+                    {"role": "agent", "text": "А откуда именно забирать — какая станица или село?", "timestamp_sec": 38.5},
+                    {"role": "user", "text": "Это и есть станица.", "timestamp_sec": 47.5},
+                    {"role": "agent", "text": "Какой объём в тоннах готовы продать?", "timestamp_sec": 48.4},
+                    {"role": "user", "text": "Ну, вообще 50, нооо для более точной нашего взаимодействия можете завтра позвонить в, э-э-э, три часа дня ?", "timestamp_sec": 63.0},
+                ],
+            },
+        )
+    ).json()
+    assert c_post["items"][0]["crop"] == "Пшеница" and c_post["items"][0]["volume_tons"] == 50
+    assert c_post["extracted_fields"]["pickup_location"] is None
+    assert c_post["axes"]["next_action"] == "schedule_date"
+    assert c_post["callback_scheduled_at_iso"] is not None and "T12:00:00Z" in c_post["callback_scheduled_at_iso"]
+
+    contact_post = container.contacts.find_by_phone("+79187770055", campaign.id)
+    assert contact_post is not None and contact_post.next_call_at == c_post["callback_scheduled_at_iso"]
+    due_dt = parse_iso_utc(contact_post.next_call_at)
+    assert due_dt is not None
+    assert is_contact_due(contact_post, campaign, due_dt - timedelta(minutes=5)) is False
+    assert is_contact_due(contact_post, campaign, due_dt) is True
+
+    container.contacts_repo.save(ContactRecord(
+        id="cnt-live-cb", campaign_id=campaign.id, phone="+79187770066",
+        raw_phone="+79187770066", supplier_name="КФХ Заря", contact_name="КФХ Заря",
+        created_at="2026-12-23T18:50:00Z",
+    ))
+    s_live = (await client.post("/api/webrtc/session", json={"phone": "+79187770066", "supplier_name": "КФХ Заря", "auto_sync": False})).json()
+    up_res = await client.post("/api/tools/execute", json={
+        "attempt_id": s_live["attempt_id"], "campaign_id": campaign.id,
+        "tool_name": "upsert_offer_item", "parameters": {"crop": "Пшеница", "volume_tons": 50},
+    })
+    cb_res = await client.post("/api/tools/execute", json={
+        "attempt_id": s_live["attempt_id"], "campaign_id": campaign.id,
+        "tool_name": "schedule_callback",
+        "parameters": {"callback_at": "завтра в три часа дня", "callback_crop": "Пшеница"},
+    })
+    assert up_res.status_code == 200 and up_res.json()["ok"] is True
+    assert cb_res.status_code == 200 and cb_res.json()["ok"] is True
+    assert "T12:00:00Z" in cb_res.json()["result"]["callback_scheduled_at_iso"]
+
+    c_live = (
+        await client.post(
+            f"/api/calls/{s_live['attempt_id']}/complete",
+            json={
+                "tech_status": "answered",
+                "transcript": [
+                    {"role": "user", "text": "Есть пшеница 50 тонн, но перезвоните завтра в три часа дня.", "timestamp_sec": 12.0},
+                ],
+            },
+        )
+    ).json()
+    assert c_live["axes"]["next_action"] == "schedule_date"
+    assert c_live["provenance"]["extracted_fields.callback_at"]["source_type"] == "tool_call"
+    assert c_live["callback_scheduled_at_iso"] == cb_res.json()["result"]["callback_scheduled_at_iso"]
+    contact_live = container.contacts.find_by_phone("+79187770066", campaign.id)
+    assert contact_live is not None and contact_live.next_call_at == c_live["callback_scheduled_at_iso"]

@@ -9,6 +9,7 @@ from app.modules.contacts.contracts import (
 )
 from app.modules.contacts.domain.csv_parser import parse_contacts_csv
 from app.modules.contacts.repo import ContactsRepository
+from app.modules.speech.public import normalize_phone_e164
 
 _DEFAULT_CAMPAIGN_ID = "agro-procurement-default"
 
@@ -61,3 +62,7 @@ class ContactsService:
 
     def return_to_queue(self, phone: str, campaign_id: str) -> None:
         self._repo.return_to_queue(phone, campaign_id, utc_now_iso())
+
+    def cancel_callback(self, phone: str, campaign_id: str) -> ContactRecord | None:
+        normalized = normalize_phone_e164(phone) or phone.strip()
+        return self._repo.cancel_callback(normalized, campaign_id)

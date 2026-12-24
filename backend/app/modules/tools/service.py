@@ -19,6 +19,7 @@ from app.modules.messaging.public import (
     SendFollowupRequest,
 )
 from app.modules.tools.contracts import HTTPToolTest, ToolExecuteRequest, ToolExecuteResponse
+from app.modules.tools.domain.callback_schedule import apply_schedule_callback
 from app.modules.tools.domain.offer_upsert import apply_upsert_offer_item, compute_idempotency_key
 from app.modules.tools.external_http import execute_external_rest_action
 from app.modules.tools.http_tester import test_http_tool
@@ -112,6 +113,26 @@ class ToolsService:
             latency_ms=_latency_ms(started_at), result=result, agent_text=str(outcome["agent_text"]),
         )
 
+    def _run_schedule_callback(
+        self, campaign: CampaignConfig, call: CallRecord | None, req: ToolExecuteRequest, tc_id: str, started_at: float,
+    ) -> ToolExecuteResponse:
+        try:
+            outcome = apply_schedule_callback(call, campaign, req.parameters, tc_id)
+        except ValueError as exc:
+            agent_text = (
+                f"VALIDATION_ERROR (400): {exc} "
+                "Спокойно переспроси у собеседника удобные дату и время перезвона."
+            )
+            return ToolExecuteResponse(
+                tool_call_id=tc_id, tool_name="schedule_callback", ok=False, http_status=400,
+                latency_ms=_latency_ms(started_at), result={"error": str(exc)}, agent_text=agent_text,
+            )
+        result = {k: outcome[k] for k in ("callback_at", "callback_scheduled_at_iso", "callback_crop", "reason")}
+        return ToolExecuteResponse(
+            tool_call_id=tc_id, tool_name="schedule_callback", ok=True, http_status=200,
+            latency_ms=_latency_ms(started_at), result=result, agent_text=str(outcome["agent_text"]),
+        )
+
     def _cached_followup_response(self, cached: dict[str, Any], tc_id: str, idem_key: str, started_at: float) -> ToolExecuteResponse:
         return ToolExecuteResponse(
             tool_call_id=tc_id, tool_name="send_followup_message", ok=bool(cached["ok"]),
@@ -152,11 +173,11 @@ class ToolsService:
             return (
                 f"QUEUED (200): Контакт {normalized} сохранён, сообщение поставлено в очередь отправки в {ch_label} "
                 "(аккаунт канала ожидает подключения в админке). Скажи собеседнику: "
-                f"«Записал ваш контакт, направим сообщение в {ch_label}.» — не утверждай, что оно уже пришло."
+                f"«Контакт записали, направим сообщение в {ch_label}.» — не утверждай, что оно уже пришло."
             )
         return (
             f"DELIVERY_ERROR (502): Не удалось отправить сообщение в {ch_label} ({error}). "
-            "Скажи, что записал контакт и передашь менеджеру для отправки вручную."
+            "Скажи, что контакт записали и передадим менеджеру для отправки вручную."
         )
 
     async def _run_send_followup(self, campaign: CampaignConfig, call: CallRecord | None, req: ToolExecuteRequest, tc_id: str, started_at: float) -> ToolExecuteResponse:
@@ -211,6 +232,8 @@ class ToolsService:
             return self._run_kb_search(campaign, req, tc_id, started_at)
         if req.tool_name == "upsert_offer_item":
             return self._run_offer_upsert(campaign, call, req, tc_id, started_at)
+        if req.tool_name == "schedule_callback":
+            return self._run_schedule_callback(campaign, call, req, tc_id, started_at)
         if req.tool_name == "send_followup_message":
             return await self._run_send_followup(campaign, call, req, tc_id, started_at)
         matched = next((act for act in campaign.actions if act.name == req.tool_name), None)

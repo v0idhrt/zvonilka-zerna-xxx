@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
-from app.modules.contacts.contracts import ContactRecord, CSVImportResponse
+from app.modules.contacts.contracts import CancelCallbackRequest, ContactRecord, CSVImportResponse
 from app.modules.contacts.service import ContactsService
 
 router = APIRouter(prefix="/api/contacts", tags=["contacts"])
@@ -66,3 +68,16 @@ async def import_contacts_csv(
         csv_text=csv_text,
         campaign_id=effective_campaign_id,
     )
+
+
+@router.post("/cancel-callback", include_in_schema=False)
+async def cancel_contact_callback(
+    payload: CancelCallbackRequest,
+    service: ContactsService = Depends(_get_service),
+) -> dict[str, Any]:
+    updated = service.cancel_callback(payload.phone, payload.campaign_id)
+    return {
+        "ok": True,
+        "cancelled": updated is not None,
+        "contact": updated.model_dump() if updated else None,
+    }
