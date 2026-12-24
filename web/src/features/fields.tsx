@@ -2,7 +2,135 @@ import { B, Input, Select } from "@/components/shared/common";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import type { Row } from "@/entities/model";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+
+const TIME_24_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+function normalizeTime24(raw: string): string | null {
+  const digits = raw.replace(/[^\d]/g, "");
+  if (!digits) return "";
+  let h = 0;
+  let m = 0;
+  if (raw.includes(":")) {
+    const [hStr = "", mStr = ""] = raw.split(":");
+    if (!hStr) return null;
+    h = Number(hStr);
+    m = mStr ? Number(mStr) : 0;
+  } else if (digits.length <= 2) {
+    h = Number(digits);
+    m = 0;
+  } else {
+    h = Number(digits.slice(0, 2));
+    m = Number(digits.slice(2, 4));
+  }
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+  h = Math.max(0, Math.min(23, Math.floor(h)));
+  m = Math.max(0, Math.min(59, Math.floor(m)));
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+function Time24Input({
+  id,
+  label,
+  value,
+  placeholder = "09:00",
+  on,
+}: {
+  id?: string;
+  label: string;
+  value: string;
+  placeholder?: string;
+  on: (s: string) => void;
+}) {
+  const [text, setText] = useState(value);
+  useEffect(() => {
+    setText(value);
+  }, [value]);
+
+  function handleChange(raw: string) {
+    const cleaned = raw.replace(/[^\d:]/g, "").slice(0, 5);
+    const formatted =
+      !cleaned.includes(":") && cleaned.length >= 3
+        ? `${cleaned.slice(0, 2)}:${cleaned.slice(2, 4)}`
+        : cleaned;
+    setText(formatted);
+    if (!formatted) {
+      on("");
+    } else if (TIME_24_RE.test(formatted)) {
+      on(formatted);
+    }
+  }
+
+  function handleBlur() {
+    if (!text.trim()) {
+      setText("");
+      on("");
+      return;
+    }
+    const norm = normalizeTime24(text);
+    if (norm !== null) {
+      setText(norm);
+      if (norm !== value) on(norm);
+    } else {
+      setText(value);
+    }
+  }
+
+  return (
+    <Input
+      id={id}
+      type="text"
+      inputMode="numeric"
+      aria-label={label}
+      placeholder={placeholder}
+      maxLength={5}
+      autoComplete="off"
+      value={text}
+      onChange={(e) => handleChange(e.target.value)}
+      onBlur={handleBlur}
+    />
+  );
+}
+
+function DateTime24Input({
+  id,
+  label,
+  value,
+  on,
+}: {
+  id?: string;
+  label: string;
+  value: string;
+  on: (s: string) => void;
+}) {
+  const [datePart = "", rawTime = ""] = value ? value.split("T") : ["", ""];
+  const timePart = rawTime.slice(0, 5);
+  return (
+    <div className="flex items-center gap-1.5">
+      <Input
+        id={id}
+        type="date"
+        aria-label={label + " (дата)"}
+        value={datePart}
+        onChange={(e) => {
+          const nextDate = e.target.value;
+          on(nextDate ? `${nextDate}T${TIME_24_RE.test(timePart) ? timePart : "09:00"}` : "");
+        }}
+      />
+      <div className="w-24 shrink-0">
+        <Time24Input
+          label={label + " (время 24ч)"}
+          placeholder="09:00"
+          value={timePart}
+          on={(nextTime) => {
+            if (!datePart) return;
+            on(nextTime ? `${datePart}T${nextTime}` : `${datePart}T09:00`);
+          }}
+        />
+      </div>
+    </div>
+  );
+}
 
 export function Field({
   label,
@@ -52,6 +180,21 @@ export function Field({
           value={value ?? ""}
           onChange={(e) => on(e.target.value)}
         />
+      ) : type === "time" ? (
+        <Time24Input
+          id={id}
+          label={label}
+          placeholder={placeholder || "09:00"}
+          value={String(value ?? "")}
+          on={on}
+        />
+      ) : type === "datetime-local" ? (
+        <DateTime24Input
+          id={id}
+          label={label}
+          value={String(value ?? "")}
+          on={on}
+        />
       ) : (
         <Input
           id={id}
@@ -82,7 +225,7 @@ export function Fields({
 }: {
   row: Row;
   on: (r: Row) => void;
-  fields: Record<string, string | [string, string | string[]]>;
+  fields: Record<string, string | [string, string | (string | { id: string; name?: string })[]]>;
 }) {
   return (
     <div className="v-fields">

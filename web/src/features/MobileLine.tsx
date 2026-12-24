@@ -29,13 +29,15 @@ export function MobileLine({ onReady }: { onReady?: (ready: boolean) => void }) 
     let live = true;
     let timer: number;
     async function read() {
+      let delay = 3000;
       try {
         const data = await backendApi.mobile();
         if (live) { setLine(data); fail(""); }
+        if (data.state === "connecting") delay = 1000;
       } catch {
         if (live) fail("Нет связи с сервером. Откройте приложение на ноутбуке с Asterisk.");
       } finally {
-        if (live) timer = window.setTimeout(read, 3000);
+        if (live) timer = window.setTimeout(read, delay);
       }
     }
     void read();

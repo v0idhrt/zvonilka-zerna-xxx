@@ -7,7 +7,7 @@ import { ListOrdered, AudioLines, PhoneForwarded, RadioTower } from "@/component
 import { label as statusLabel } from "@/features/status";
 import { B, Select, Link, Ref, Switch, useTab, useState, Panel } from "@/components/shared/common";
 import { Grid } from "@/components/shared/Grid";
-import { Field, Fields, Secondary } from "@/features/fields";
+import { Field, Fields, Secondary, StatusBadge } from "@/features/fields";
 import { Contacts } from "@/features/Audience";
 import { useDB, change, save, refreshWorkspace } from "@/stores/useDB";
 import { backendApi } from "@/services/backendApi";
@@ -191,15 +191,23 @@ export function Telephony() {
       {(tab === 3 || (tab < 2 && mobileCampaigns.length > 0)) && (
         <MobileLine onReady={setPhoneReady} />
       )}
-      {tab < 2 && mobileCampaigns.map(r => (
-        <article className="line" key={r.id}>
-          <div>
-            <Link className="ref" to={"/campaigns/" + r.id}>{r.name}</Link>
-            <p>{r.status} · Осталось в очереди — {queue.filter(q => q.campaign === r.id).length}</p>
-          </div>
-          <Actions r={r} />
-        </article>
-      ))}
+      {tab < 2 && mobileCampaigns.map((r) => {
+        const remaining = queue.filter((q) => q.campaign === r.id).length;
+        return (
+          <article className="line mobile-campaign-row" key={r.id}>
+            <div className="mobile-campaign-meta">
+              <Link className="ref" to={"/campaigns/" + r.id}>{r.name}</Link>
+              <p>
+                <StatusBadge value={r.status} />
+                <span>Осталось в очереди — {remaining}</span>
+              </p>
+            </div>
+            <div className="mobile-campaign-actions">
+              <Actions r={r} />
+            </div>
+          </article>
+        );
+      })}
       {tab === 3 ? (
         <>
           <Integrations />
@@ -338,6 +346,29 @@ export function Telephony() {
               <p>{item.type} · Попытка {item.attempt} · {fmt(item.due)}</p>
               <p>Телефон набирает по одному номеру в рабочее время кампании.</p>
               <Actions r={get(d.campaigns, item.campaign)} />
+              <Secondary
+                on={() => {
+                  const phone = get(d.contacts, item.contact).phone;
+                  const labelText =
+                    item.type === "Перезвон"
+                      ? "Перезвон отменён"
+                      : item.type === "Повтор"
+                        ? "Повтор отменён"
+                        : "Звонок отменён";
+                  if (backendOnline && phone) {
+                    void backendApi
+                      .cancelCallback(item.campaign, phone)
+                      .then(() => refreshWorkspace())
+                      .then(() => toast.success(labelText))
+                      .catch(() => toast.error("Не удалось отменить перезвон на сервере"));
+                  } else {
+                    change((db) => (db.voice.queue = db.voice.queue.filter((q) => q.id !== edit)), labelText);
+                  }
+                  select("");
+                }}
+              >
+                {item.type === "Перезвон" ? "Отменить перезвон" : item.type === "Повтор" ? "Отменить повтор" : "Отменить звонок"}
+              </Secondary>
             </>
           ) : <>
           {conflict(item.campaign, due) && (
@@ -399,7 +430,14 @@ export function Telephony() {
           </Secondary>
           <Secondary
             on={() => {
+              const phone = get(d.contacts, item.contact).phone;
               change((db) => (db.voice.queue = db.voice.queue.filter((q) => q.id !== edit)), "Звонок отменён");
+              if (backendOnline && phone) {
+                void backendApi
+                  .cancelCallback(item.campaign, phone)
+                  .then(() => refreshWorkspace())
+                  .catch(() => {});
+              }
               select("");
             }}
           >

@@ -15,7 +15,14 @@ import {
   SheetTitle,
   SheetHeader,
 } from "@/components/ui/sheet";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fmtIfIsoDate, type Row, get } from "@/entities/model";
 import { useDB } from "@/stores/useDB";
@@ -86,16 +93,60 @@ export function Ref({
     <>—</>
   );
 }
+export function ConfirmModal({
+  open,
+  title,
+  description,
+  confirmLabel = "Подтвердить",
+  cancelLabel = "Отмена",
+  destructive = false,
+  onConfirm,
+  onCancel,
+}: {
+  open: boolean;
+  title: string;
+  description?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  destructive?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onCancel(); }}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          {description && <DialogDescription>{description}</DialogDescription>}
+        </DialogHeader>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onCancel}>
+            {cancelLabel}
+          </Button>
+          <Button
+            type="button"
+            variant={destructive ? "destructive" : "default"}
+            onClick={onConfirm}
+          >
+            {confirmLabel}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 export function Panel({
   title,
   close,
   children,
   side = false,
+  wide = false,
 }: {
   title: string;
   close: () => void;
   children: ReactNode;
   side?: boolean;
+  wide?: boolean;
 }) {
   // These dialogs mount without a Radix trigger. Preserve the actual opener.
   const [origin] = useState(() => {
@@ -121,7 +172,7 @@ export function Panel({
     <Sheet open onOpenChange={close}>
       <SheetContent onCloseAutoFocus={restore}
         aria-describedby={undefined}
-        className="w-full sm:max-w-xl overflow-y-auto p-5"
+        className={`w-full ${wide ? "sm:max-w-3xl" : "sm:max-w-xl"} overflow-y-auto p-5`}
       >
         <SheetHeader className="p-0">
           <SheetTitle>{title}</SheetTitle>

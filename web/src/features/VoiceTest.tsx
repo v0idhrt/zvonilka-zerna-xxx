@@ -19,6 +19,7 @@ import { LiveVoiceBench } from "./LiveVoiceBench";
 const BUILTIN_TOOLS = [
   "search_knowledge_base",
   "upsert_offer_item",
+  "schedule_callback",
   "send_followup_message",
   "check_market_quotations",
   "reserve_elevator_slot",
@@ -174,7 +175,11 @@ export function VoiceTest({
         const clientTools: Record<string, (raw: unknown) => Promise<string>> = {};
         for (const toolName of toolNames) {
           clientTools[toolName] = async (rawParams: unknown) => {
-            if (toolName === "upsert_offer_item" || toolName === "send_followup_message") {
+            if (
+              toolName === "upsert_offer_item" ||
+              toolName === "schedule_callback" ||
+              toolName === "send_followup_message"
+            ) {
               foleyRef.current?.playTypingBurst(5);
             } else {
               foleyRef.current?.playMouseLookup();

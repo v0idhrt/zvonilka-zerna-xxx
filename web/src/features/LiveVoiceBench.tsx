@@ -21,6 +21,7 @@ import { toast } from "sonner";
 const BUILTIN_CLIENT_TOOLS = [
   "search_knowledge_base",
   "upsert_offer_item",
+  "schedule_callback",
   "send_followup_message",
   "check_market_quotations",
   "reserve_elevator_slot",
@@ -305,6 +306,7 @@ export function LiveVoiceBench({
         try {
           if (
             toolName === "upsert_offer_item" ||
+            toolName === "schedule_callback" ||
             toolName === "send_followup_message"
           ) {
             foleyRef.current?.playTypingBurst(4);

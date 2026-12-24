@@ -4,6 +4,8 @@ import { DisclosureSummary } from "@/components/ui/disclosure";
 import type {RepeatableGroup,ItemMapping} from '@/entities/voice'
 import {ResponseExample} from '@/features/ResponseExample'
 import {B,Link,Switch,useState,Input,Panel,PageActions,Empty,Info,Ref} from '@/components/shared/common'
+import {FilePicker} from '@/components/shared/FilePicker'
+import {KnowledgePreview} from '@/features/KnowledgePreview'
 import {Grid} from '@/components/shared/Grid'
 import {useParams,useNavigate,useSearchParams} from 'react-router-dom'
 import {useEffect} from 'react'
@@ -15,11 +17,27 @@ import {date,fmt,get,uid,active,type Row} from '@/entities/model'
 import {ApiTest} from '@/features/ApiTest'
 import {config} from '@/services/engine'
 import {toast} from 'sonner'
+const AGENT_FILTER_OPTIONS=[
+ {id:'low_quality_phone',name:'low_quality_phone · глухая сотовая связь (макс. телефон)'},
+ {id:'phone',name:'phone · обычная телефонная линия'},
+ {id:'cheap_microphone',name:'cheap_microphone · бытовой микрофон с лёгким перегрузом'},
+ {id:'bright_phone',name:'bright_phone · чистая HD-гарнитура'},
+ {id:'old_radio',name:'old_radio · узкая полоса lo-fi'},
+ {id:'none',name:'none · студийный голос без фильтра'},
+]
+const AGENT_BG_OPTIONS=[
+ {id:'office2',name:'office2 · живой шумный отдел закупок'},
+ {id:'office1',name:'office1 · тихий офис'},
+ {id:'city',name:'city · улица / дорога'},
+ {id:'typing',name:'typing · клавиатура'},
+ {id:'none',name:'none · без фонового шума'},
+]
 async function speak(text:string,r:Row){
  if(useDB.getState().backendOnline){
   let blob:Blob|undefined
   try{
-   blob=await backendApi.previewTtsAudio({text,voice_id:r.voiceId||r.voice,speed:Number(r.speed)||1.03})
+   const stab=r.stability!==undefined&&String(r.stability).trim()!==''?Number(r.stability):undefined
+   blob=await backendApi.previewTtsAudio({text,voice_id:r.voiceId||r.voice,speed:Number(r.speed)||1.03,stability:Number.isFinite(stab)?stab:undefined})
   }catch{blob=undefined}
   if(blob){
    const url=URL.createObjectURL(blob)
@@ -74,8 +92,8 @@ export function Agents(){
  ]
  function saveAgent(){
   const selected=elevenVoices.find(v=>v.voice_id===r.voiceId||v.voice_id===r.voice||v.name===r.voice)
-  const selectedVoiceId=selected?.voice_id||r.voiceId||''
-  if(selectedVoiceId&&useDB.getState().backendOnline)void backendApi.saveCredentials({elevenlabs_voice_id:selectedVoiceId,elevenlabs_tts_speed:Number(r.speed)||1.03}).catch(()=>{})
+  const rawCandidate=(r.voiceId||r.voice||'').trim()
+  const selectedVoiceId=selected?.voice_id||(/^[a-zA-Z0-9]{20}$/.test(rawCandidate)?rawCandidate:'')
   save('agents',{...r,voiceId:selectedVoiceId,version:String(Number(r.version||0)+1)})
   nav(params.get('return')?.startsWith('/campaigns/new')?params.get('return')!:'/agents')
  }
@@ -83,19 +101,20 @@ export function Agents(){
  <div className="line save-agent"><small role="status">{dirty?"Есть изменения":"Без изменений"}</small><B disabled={!r.name.trim()||!r.voice} onClick={saveAgent}>Сохранить агента</B></div>
  <div className="agent-editor"><div className="stack"><article className="agent-profile"><Avatar agent={r}/>
  {tab===0&&<><div className="row">{portraits.map((url,i)=><button key={i} aria-label={'Аватар '+(i+1)} aria-pressed={!r.photo&&r.portrait===String(i)} onClick={()=>put({...r,portrait:String(i),photo:''})}><img className="avatar" alt="" src={url}/></button>)}</div>
- <label className="upload photo-upload">Загрузить фото<input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>150000||!/^image\/(png|jpeg|webp)$/.test(f.type))return toast.error('PNG, JPEG или WebP до 150 КБ');const reader=new FileReader();reader.onload=()=>put({...r,photo:String(reader.result)});reader.readAsDataURL(f)}}/></label></>}
+ <FilePicker variant="button" className="photo-upload" label="Загрузить фото" title="PNG, JPEG или WebP до 150 КБ" accept="image/png,image/jpeg,image/webp" onFile={f=>{if(f.size>150000||!/^image\/(png|jpeg|webp)$/.test(f.type))return toast.error('PNG, JPEG или WebP до 150 КБ');const reader=new FileReader();reader.onload=()=>put({...r,photo:String(reader.result)});reader.readAsDataURL(f)}}/></>}
  </article><article><h3>Связанные кампании {campaigns(r).length}</h3>{campaigns(r).map(c=><Ref key={c.id} k="campaigns" id={c.id}/>)}</article></div>
  <article>{tab===0&&<><h2>Профиль</h2><Fields row={r} on={put} fields={{name:'Имя',role:'Должность',description:'Описание',intro:'Представление'}}/>
  <h2>Поведение</h2><Fields row={r} on={put} fields={{tone:'Тон',limits:'Ограничения',interrupt:['Перебивания',['Разрешены','Запрещены']],fallback:'Нестандартные вопросы',transfer:'Передача человеку'}}/>
  <small>Сценарий, справочники и правила задаются отдельно в каждой кампании.</small></>}
- {tab===1&&<><h2>Голос агента</h2><p>Для звонков можно также <Link className="ref" to="/telephony?tab=3">настроить ElevenLabs глобально</Link>.</p><Field label="Голос" options={voiceOptions} value={r.voice} on={voice=>{const found=elevenVoices.find(v=>v.voice_id===voice||v.name===voice);put({...r,voice,voiceId:found?found.voice_id:''})}}/>
- <Fields row={r} on={put} fields={{lang:['Язык',['ru-RU','en-US']],speed:['Темп','number'],pause:['Пауза, мс','number']}}/>
+ {tab===1&&<><h2>Голос и телефонная акустика агента</h2><p>Настройки применяются индивидуально к этому менеджеру (глобальные значения по умолчанию — в <Link className="ref" to="/telephony?tab=3">настройках сервера</Link>).</p><Field label="Голос" options={voiceOptions} value={r.voice} on={voice=>{const found=elevenVoices.find(v=>v.voice_id===voice||v.name===voice);put({...r,voice,voiceId:found?found.voice_id:(/^[a-zA-Z0-9]{20}$/.test(voice.trim())?voice.trim():'')})}}/>
+ <Field label="ElevenLabs Voice ID (20 символов, если из общей библиотеки)" value={r.voiceId||(/^[a-zA-Z0-9]{20}$/.test(String(r.voice||''))?r.voice:'')} on={vid=>{const clean=vid.trim();put({...r,voiceId:clean,voice:clean||r.voice})}}/>
+ <Fields row={r} on={put} fields={{gender:['Род речи агента',[{id:'female',name:'Женский (поняла / записала)'},{id:'male',name:'Мужской (понял / записал)'}]],lang:['Язык',['ru-RU','en-US']],speed:['Темп (0.7–1.2)','number'],stability:['Стабильность интонации (0.25–0.90, ниже = живее)','number'],filterPreset:['Телефонный фильтр линии',AGENT_FILTER_OPTIONS],bgSound:['Фоновый шум линии',AGENT_BG_OPTIONS],bgVolume:['Громкость шума (0.01–0.40)','number'],pause:['Пауза, мс','number']}}/>
  <Secondary on={()=>void speak(r.intro||'Здравствуйте',r)}>Прослушать голос (ElevenLabs / TTS)</Secondary></>}
  {tab===2&&<><h2>Текстовая проба</h2><p>{r.intro}</p><Field label="Реплика" value={test} on={ask}/>{test&&<p>{answer}</p>}<Secondary on={()=>void speak(answer||'Здравствуйте',r)}>Озвучить пример</Secondary>
  <h2>Голосовой тест</h2><p>Для разговора через WebRTC выберите кампанию этого агента или запустите тест ниже.</p>
  {campaigns(r).map(c=><Link className="ref" key={c.id} to={'/campaigns/'+c.id+'?test=voice'}>{c.name}</Link>)}
- {!campaigns(r).length&&<p>Сохраните агента и назначьте его кампании.</p>}
- {backendOnline&&<LiveVoiceBench campaignId={campaigns(r)[0]?.id||'agro-procurement-default'} agentName={r.name}/>}</>}
+ {!campaigns(r).length&&<p>Сохраните агента и назначьте его кампании, чтобы запустить live WebRTC-разговор именно с этим менеджером.</p>}
+ {backendOnline&&campaigns(r).length>0&&<LiveVoiceBench campaignId={campaigns(r)[0].id} agentName={r.name}/>}</>}
  </article></div>
  </>
 }
@@ -140,16 +159,19 @@ export function Resources({api=false,names=[],groups=[],campaignMode=false}:{api
  const malformed=(value:string)=>{try{JSON.parse(value);return false}catch{return true}}
  const badFormat=api?malformed(row.response||'{}'):row.type==='JSON'&&malformed(row.content||'')
  const [param,setParam]=useState(''),[source,setSource]=useState('')
+ const [kbView,setKbView]=useState(0)
  const [revision,revise]=useState(0)
  const [lastTest,mark]=useState<Record<string,string>>({})
  function updateSettings(value:Row){revise(n=>n+1);put(value);mark({...lastTest,[row.id]:''})}
+ const kbMatches=query?(row.content||'').split('\n').filter(l=>l.toLowerCase().includes(query.toLowerCase())):[]
+ const kbLineCount=(row.content||'').trim()?(row.content||'').trim().split('\n').length:0
 
- return <><Grid rows={rows} hidden={api?["Описание","Обновлено"]:[]} actions={<B onClick={()=>open({id:uid(),name:'',method:'GET',mode:'Чтение',timeout:'3000',response:'{}',type:'Текст'})}>{api?'Создать инструмент':'Добавить источник'}</B>} cols={{Название:[a=>{const test=lastTest[a.id]||a.lastTest||'';return <div className="resource-name">
- <button className="ref" onClick={()=>open(a)}>{a.name}</button>
+ return <><Grid rows={rows} hidden={api?["Описание","Обновлено"]:[]} actions={<B onClick={()=>{setKbView(1);open({id:uid(),name:'',method:'GET',mode:'Чтение',timeout:'3000',response:'{}',type:'Markdown'})}}>{api?'Создать инструмент':'Добавить источник'}</B>} cols={{Название:[a=>{const test=lastTest[a.id]||a.lastTest||'';return <div className="resource-name">
+ <button className="ref" onClick={()=>{setKbView(a.content?.trim()?0:1);open(a)}}>{a.name}</button>
  {api&&<button type="button" className="ref tool-check" data-result={!test?'none':test.startsWith('Демо')?'success':'error'} title={test||'Нет теста'} onClick={()=>open(a,3)}>
  {test||'Проверить →'}</button>}
  </div>},a=>a.name],Тип:[a=>api?a.mode||'Чтение':a.type,a=>api?a.mode||'Чтение':a.type],Кампании:[a=><LinkedCampaigns campaigns={linked(a.id)}/>,a=>linked(a.id).length],Версия:[a=>a.version||'1',a=>+(a.version||1)],Описание:'description',Обновлено:[a=>fmt(a.updated),a=>a.updated]}}/>
- {id&&row.id&&<Panel side title={api?'API симуляция':'Источник знаний'} close={()=>closeResource()}>
+ {id&&row.id&&<Panel side wide={!api} title={api?'API симуляция':(row.name||'Новый источник знаний')} close={()=>closeResource()}>
  {api?<><p>Только демонстрационные значения. Не вводите секреты.</p><Switch items={['Основное','Запрос','Ответ и сопоставление','Тестирование']} value={tab} on={select}/>
  {tab===1&&names.length>0&&<article><h3>Передать данные контакта</h3>
  <Field label="Параметр запроса" value={param} on={setParam}/><Field label="Взять значение из" options={names} value={source} on={setSource}/>
@@ -188,18 +210,35 @@ export function Resources({api=false,names=[],groups=[],campaignMode=false}:{api
  <Fields row={row} on={updateSettings} fields={Object.fromEntries(Object.entries(fields[i]).filter(([k])=>advanced.includes(k)))}/>
  </details>}</div>)}
  <div hidden={tab!==3}><ApiTest key={row.id+revision} row={row} report={message=>{mark(prev=>({...prev,[row.id]:message}));if(rows.some(a=>a.id===row.id)){change(db=>{const found=db.voice[k].find(a=>a.id===row.id);if(found){found.lastTest=message;found.updated=date()}})}}}/></div></>:<>
- <Fields row={row} on={put} fields={{name:'Название',description:'Описание',type:['Тип',['CSV','JSON','Markdown','FAQ','Текст','Каталог','Прайс-лист','Таблица','Справочник','Инструкции','Условия сотрудничества']],content:['Содержимое','textarea']}}/>
- <input type="file" accept=".csv,.md,.txt,.json" onChange={async e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>2000000)return toast.error('До 2 МБ');const next={...row,type:({csv:'CSV',md:'Markdown',json:'JSON'} as Record<string,string>)[f.name.split('.').pop()!.toLowerCase()]||'Текст',content:await f.text()};put(next);if(useDB.getState().backendOnline&&linked(row.id).length){const old=get(rows,row.id);const{versions,...prev}=old;const updated={...next,...api?{lastTest:lastTest[row.id]??row.lastTest??''}:{},updated:date(),version:String(+old.version+1||1),versions:JSON.stringify(old.id?[prev,...archive]:[])};const db={...current(),voice:{...current().voice,[k]:[updated,...rows.filter(a=>a.id!==row.id)]}};if(commit(db,'Сохранено'))put(updated)}}}/>
- <Field label="Тест поиска" value={query} on={search}/>{query&&<b>{row.name||'Новый источник'} {row.type}</b>}{query&&<pre>{row.content?.split('\n').filter(l=>l.toLowerCase().includes(query.toLowerCase())).join('\n')||'Ничего не найдено'}</pre>}
+ <div className="kb-meta-grid">
+  <Field label="Название" value={row.name||''} on={v=>put({...row,name:v})}/>
+  <Field label="Тип" value={row.type||'Markdown'} options={['Markdown','CSV','JSON','FAQ','Текст','Каталог','Прайс-лист','Таблица','Справочник','Инструкции','Условия сотрудничества']} on={v=>put({...row,type:v})}/>
+ </div>
+ <Field label="Описание" value={row.description||''} on={v=>put({...row,description:v})}/>
+ <div className="kb-content-section">
+  <div className="kb-content-bar">
+   <div><b>Содержимое</b><small>{kbLineCount?`${kbLineCount} строк · ${row.type||'Текст'}`:'Пустой документ'}</small></div>
+   <Switch items={['Просмотр','Редактор']} value={kbView} on={setKbView}/>
+  </div>
+  {kbView===0?<KnowledgePreview content={row.content||''} type={row.type||'Markdown'}/>:
+  <textarea className="kb-textarea" rows={16} spellCheck={false} value={row.content||''} onChange={e=>put({...row,content:e.target.value})} placeholder="Вставьте Markdown, CSV или текст документа..."/>}
+ </div>
+ <FilePicker variant="dropzone" label="Загрузить файл в базу знаний" hint="CSV, Markdown, TXT или JSON · до 2 МБ (можно перетащить)" accept=".csv,.md,.txt,.json" onFile={async f=>{if(f.size>2000000)return toast.error('До 2 МБ');const next={...row,type:({csv:'CSV',md:'Markdown',json:'JSON'} as Record<string,string>)[f.name.split('.').pop()!.toLowerCase()]||'Текст',content:await f.text()};put(next);if(useDB.getState().backendOnline&&linked(row.id).length){const old=get(rows,row.id);const{versions,...prev}=old;const updated={...next,...api?{lastTest:lastTest[row.id]??row.lastTest??''}:{},updated:date(),version:String(+old.version+1||1),versions:JSON.stringify(old.id?[prev,...archive]:[])};const db={...current(),voice:{...current().voice,[k]:[updated,...rows.filter(a=>a.id!==row.id)]}};if(commit(db,'Сохранено'))put(updated)}}}/>
+ <div className="kb-search-box">
+  <Field label="Тест поиска по документу" value={query} on={search}/>
+  {query&&<div className="kb-search-results">
+   <small>Найдено совпадений: {kbMatches.length}</small>
+   {kbMatches.length?<pre className="kb-code">{kbMatches.join('\n')}</pre>:<p>Ничего не найдено</p>}
+  </div>}
+ </div>
  </>}
  {badFormat&&<p role="alert" className="err">Неверный формат JSON. Проверьте кавычки и скобки.</p>}
- {!!connections.length&&<p>Используется в кампаниях ниже. Активные версии сохранят прежние данные до следующего запуска.</p>}
- {connections.map(c=><Ref key={c.id} k="campaigns" id={c.id}/>)}
- {archive.map(a=><Secondary key={a.version} on={()=>put({...a,versions:row.versions,version:row.version})}>Загрузить v{a.version}</Secondary>)}
- {get(rows,row.id).id&&<Secondary on={()=>{if(confirm('Удалить из каталога? Снимки запущенных кампаний сохранятся.')){change(db=>db.voice[k]=rows.filter(a=>a.id!==row.id));closeResource()}}}>Удалить</Secondary>}<B disabled={badFormat||!row.name.trim()} onClick={()=>{
+ {!!connections.length&&<div className="kb-links-box"><small>Используется в кампаниях (активные версии сохранят прежние данные до следующего запуска):</small><div className="row">{connections.map(c=><Ref key={c.id} k="campaigns" id={c.id}/>)}</div></div>}
+ {!!archive.length&&<div className="row">{archive.map(a=><Secondary key={a.version} on={()=>put({...a,versions:row.versions,version:row.version})}>Загрузить v{a.version}</Secondary>)}</div>}
+ <div className="kb-panel-footer">{get(rows,row.id).id?<Secondary on={()=>{if(confirm('Удалить из каталога? Снимки запущенных кампаний сохранятся.')){change(db=>db.voice[k]=rows.filter(a=>a.id!==row.id));closeResource()}}}>Удалить</Secondary>:<span/>}<B disabled={badFormat||!row.name.trim()} onClick={()=>{
  if(api&&(!/^https?:\/\/[^@\s]+$/i.test(row.url||'')||+row.timeout>3000||+row.timeout<=0||/[:=]/.test(row.headers||'')||/bearer\s+\S+|password|token=|api[_-]?key[":=]/i.test([row.url,row.query,row.body,row.response,row.parameters].join(' '))))return toast.error('Проверьте URL, заголовки, секреты и таймаут до 3000 мс')
  const old=get(rows,row.id);const {versions,...prev}=old
  const updated={...row,...api?{lastTest:lastTest[row.id]??row.lastTest??''}:{},updated:date(),version:String(+old.version+1||1),versions:JSON.stringify(old.id?[prev,...archive]:[])}
  if(change(d=>{d.voice[k]=[updated,...rows.filter(a=>a.id!==row.id)]},'Сохранено'))closeResource()
- }}>Сохранить</B></Panel>}</>
+ }}>Сохранить</B></div></Panel>}</>
 }

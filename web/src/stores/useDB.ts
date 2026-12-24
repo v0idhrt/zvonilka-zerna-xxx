@@ -26,17 +26,49 @@ export async function publishMobileVersion(apply: (db: DB) => void) {
     const saved = await backendApi.saveWorkspace(db);
     if (!saved.db || revision !== localRevision) throw new Error("Настройки изменились. Проверьте кампанию.");
     markDirty(false);
+    lastServerJson = JSON.stringify(saved.db);
     repository.save(saved.db);
-    useDB.setState({d:saved.db});
+    useDB.setState({d:withLiveDurations(saved.db)});
     return saved.db;
   } catch (e) {
     if (dirty()) scheduleSave();
     throw e;
   } finally { useDB.setState({syncing:false}); }
 }
-let localRevision=0,pendingSaveTimer:number|undefined,polling=false,saving=0;
+let localRevision=0,pendingSaveTimer:number|undefined,pollTimer:number|undefined,polling=false,saving=0,lastServerJson="";
 const dirty=()=>{try{return sessionStorage.getItem("workspace-dirty")==="1"}catch{return false}};
 const markDirty=(v:boolean)=>{try{if(v)sessionStorage.setItem("workspace-dirty","1");else sessionStorage.removeItem("workspace-dirty")}catch{}};
+function liveElapsedSec(c: Row, nowMs: number): number {
+  const base = Number(c.duration) || 0;
+  const iso = c.startedAt || "";
+  const parsed = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(parsed)) return base;
+  return Math.max(base, Math.max(0, Math.floor((nowMs - parsed) / 1000)));
+}
+function withLiveDurations(db: DB): DB {
+  if (!db.calls.some((c) => !!c.live && !!c.startedAt)) return db;
+  const nowMs = Date.now();
+  let changed = false;
+  const calls = db.calls.map((c) => {
+    if (!c.live || !c.startedAt) return c;
+    const next = String(liveElapsedSec(c, nowMs));
+    if (next === c.duration) return c;
+    changed = true;
+    return { ...c, duration: next };
+  });
+  return changed ? { ...db, calls } : db;
+}
+function applyServerDb(db: DB, force = false): void {
+  const raw = JSON.stringify(db);
+  if (!force && raw === lastServerJson) {
+    if (!useDB.getState().backendOnline) useDB.setState({ backendOnline: true });
+    return;
+  }
+  lastServerJson = raw;
+  localRevision++;
+  repository.save(db);
+  useDB.setState(() => ({ d: withLiveDurations(db), backendOnline: true, sim: localStorage.sim === "on" }));
+}
 export async function refreshWorkspace():Promise<boolean>{
   try{
     if(dirty()){
@@ -44,10 +76,7 @@ export async function refreshWorkspace():Promise<boolean>{
         const flushed=await backendApi.saveWorkspace(current());
         markDirty(false);
         if(flushed.db){
-          const db=flushed.db;
-          localRevision++;
-          repository.save(db);
-          useDB.setState(()=>({d:db,backendOnline:true,sim:localStorage.sim==="on"}));
+          applyServerDb(flushed.db, true);
           return true;
         }
       }catch{}
@@ -55,10 +84,7 @@ export async function refreshWorkspace():Promise<boolean>{
     let ws=await backendApi.getWorkspace();
     if(!ws.initialized||!ws.db)ws=await backendApi.hydrateWorkspace(current());
     if(ws.db){
-      const db=ws.db;
-      localRevision++;
-      repository.save(db);
-      useDB.setState(()=>({d:db,backendOnline:true,sim:localStorage.sim==="on"}));
+      applyServerDb(ws.db, true);
       return true;
     }
     useDB.setState({backendOnline:true});
@@ -76,8 +102,11 @@ function scheduleSave(){
     const snapshot=useDB.getState().d,revision=localRevision;
     saving++;
     useDB.setState({syncing:true});
-    void backendApi.saveWorkspace(snapshot).then(()=>{
-      if(localRevision===revision)markDirty(false);
+    void backendApi.saveWorkspace(snapshot).then((saved)=>{
+      if(localRevision===revision){
+        markDirty(false);
+        if(saved.db)lastServerJson=JSON.stringify(saved.db);
+      }
     }).catch(()=>{}).finally(()=>{
       saving=Math.max(0,saving-1);
       if(!saving)useDB.setState({syncing:false});
@@ -104,30 +133,68 @@ let resetting=false;window.addEventListener("resetVoice",()=>resetting=true);win
 });
 let n = 0;
 setInterval(() => {
-  if (useDB.getState().sim && !useDB.getState().syncing && !polling) {
+  const state = useDB.getState();
+  if (state.sim && !state.syncing && !polling) {
     const d = tick(current());++n;localRevision++;
     useDB.setState({ d });
     if (n % 10 === 0) repository.save(d);
+    return;
+  }
+  if (!state.sim && state.d.calls.some((c) => !!c.live && !!c.startedAt)) {
+    const updated = withLiveDurations(state.d);
+    if (updated !== state.d) useDB.setState({ d: updated });
   }
 }, 1000);
-setInterval(() => {
-  const state=useDB.getState();
-  if(!state.backendOnline||state.syncing||pendingSaveTimer||polling||dirty())return;
-  const d=state.d;
-  const liveCalls=d.calls.some(c=>!!c.live);
-  const activeCampaigns=d.campaigns.some(c=>c.status==="Активна"||c.status==="Ожидает перезвонов");
-  if(!liveCalls&&!activeCampaigns)return;
-  polling=true;
-  const revision=localRevision;
-  void backendApi.getWorkspace().then(ws=>{
-    if(!ws.db)return;
-    const now=useDB.getState();
-    if(!now.backendOnline||now.syncing||pendingSaveTimer||localRevision!==revision)return;
-    localRevision++;
-    repository.save(ws.db);
-    useDB.setState({d:ws.db});
-  }).catch(()=>{}).finally(()=>{polling=false});
-}, 5000);
+
+function nextPollDelayMs(): number {
+  const state = useDB.getState();
+  if (!state.backendOnline) return 4000;
+  const d = state.d;
+  const liveCalls = d.calls.some((c) => !!c.live);
+  const activeCampaigns = d.campaigns.some((c) => c.status === "Активна" || c.status === "Ожидает перезвонов");
+  return liveCalls || activeCampaigns ? 1500 : 3000;
+}
+
+function scheduleNextPoll(): void {
+  if (pollTimer) window.clearTimeout(pollTimer);
+  pollTimer = window.setTimeout(() => {
+    pollTimer = undefined;
+    void pollOnce();
+  }, nextPollDelayMs());
+}
+
+async function pollOnce(): Promise<void> {
+  if (document.hidden || polling) {
+    scheduleNextPoll();
+    return;
+  }
+  const state = useDB.getState();
+  if (state.syncing || pendingSaveTimer || dirty()) {
+    scheduleNextPoll();
+    return;
+  }
+  polling = true;
+  const revision = localRevision;
+  try {
+    const ws = await backendApi.getWorkspace();
+    if (!ws.db) return;
+    const now = useDB.getState();
+    if (now.syncing || pendingSaveTimer || dirty() || localRevision !== revision) return;
+    applyServerDb(ws.db);
+  } catch {
+    if (useDB.getState().backendOnline) useDB.setState({ backendOnline: false });
+  } finally {
+    polling = false;
+    scheduleNextPoll();
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) void pollOnce();
+});
+window.addEventListener("focus", () => {
+  void pollOnce();
+});
 
 export function change(fn:(d:DB)=>void,msg=""){const d={...current(),voice:{...current().voice}};fn(d);return commit(d,msg)}
-void refreshWorkspace();
+void refreshWorkspace().finally(() => scheduleNextPoll());

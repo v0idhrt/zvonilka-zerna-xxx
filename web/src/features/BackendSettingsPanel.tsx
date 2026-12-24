@@ -17,14 +17,18 @@ import { toast } from "sonner";
 
 const BG_SOUND_OPTIONS = [
   { id: "office1", name: "office1 · тихий офис" },
-  { id: "office2", name: "office2 · живой отдел закупок" },
+  { id: "office2", name: "office2 · живой отдел закупок (шумнее)" },
+  { id: "city", name: "city · улица / дорога" },
   { id: "typing", name: "typing · офис и клавиатура" },
   { id: "none", name: "none · без фонового шума" },
 ];
 
 const FILTER_PRESETS = [
   { id: "bright_phone", name: "bright_phone · HD-гарнитура" },
-  { id: "phone", name: "phone · сотовая линия" },
+  { id: "phone", name: "phone · обычная телефонная линия" },
+  { id: "low_quality_phone", name: "low_quality_phone · глухая сотовая связь (макс. телефон)" },
+  { id: "cheap_microphone", name: "cheap_microphone · бытовой микрофон" },
+  { id: "old_radio", name: "old_radio · узкая полоса lo-fi" },
   { id: "none", name: "none · чистый микрофон" },
 ];
 

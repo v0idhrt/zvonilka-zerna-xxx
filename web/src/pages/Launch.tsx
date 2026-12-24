@@ -6,6 +6,7 @@ import { VoiceTest } from "@/features/VoiceTest";
 import { DisclosureSummary } from "@/components/ui/disclosure";
 import {
   B,
+  ConfirmModal,
   Switch,
   Select,
   Link,
@@ -55,7 +56,40 @@ const states = [
   "Остановлена",
 ];
 
+function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .filter(([, v]) => v !== undefined)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([k, v]) => [k, canonical(v)]),
+    );
+  }
+  return value;
+}
+
+function sameConfig(a?: CampaignConfig, b?: CampaignConfig): boolean {
+  if (!a || !b) return false;
+  const { delivery: _da, ...restA } = a;
+  const { delivery: _db, ...restB } = b;
+  return JSON.stringify(canonical(restA)) === JSON.stringify(canonical(restB));
+}
+
+function activeDraft(d: DB, id: string): CampaignConfig | undefined {
+  const dr = d.voice.drafts[id];
+  if (!dr) return undefined;
+  const pub = version(d, get(d.campaigns, id).activeVersion)?.config;
+  if (pub && sameConfig(dr, pub)) return undefined;
+  return dr;
+}
+
 function draft(db: DB, c: CampaignConfig) {
+  const pub = version(db, get(db.campaigns, c.id).activeVersion)?.config;
+  if (pub && sameConfig(c, pub)) {
+    delete db.voice.drafts[c.id];
+    return;
+  }
   c.delivery = delivery(c, c.useVoximplant ? "" : get(db.telephony, c.profile).name);
   db.voice.drafts[c.id] = structuredClone(c);
   let row = get(db.campaigns, c.id);
@@ -95,42 +129,49 @@ function CampaignAction({label, icon: Icon, slot, compact, onClick}: {
 
 export function Actions({ r, compact = false }: { r: Row; compact?: boolean }) {
   const [open, show] = useState(false),
+    [modal, setModal] = useState<null | "stop" | "resume_phone">(null),
     nav = useNavigate(),
     d = useDB((s) => s.d),
     running = ["Активна", "Ожидает перезвонов"].includes(r.status);
   const edit = "/campaigns/new?edit=" + r.id;
   const stopped = r.status === "Остановлена",
     paused = r.status === "На паузе";
+  async function resumePhoneConfirmed() {
+    setModal(null);
+    try {
+      const line = await backendApi.mobile();
+      if (!line.ready) throw new Error(line.message);
+      const synced = await backendApi.syncCampaignAgent(r.id);
+      if (!synced.synced) throw new Error(synced.message || "Агент не синхронизирован");
+      await backendApi.startDialer(r.id, 1, true);
+      await refreshWorkspace();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Не удалось изменить состояние обзвона"); }
+  }
   async function togglePhone() {
     try {
       if (paused) {
         const line = await backendApi.mobile();
         if (!line.ready) throw new Error(line.message);
-        if (!confirm("Возобновить реальные звонки с SIM телефона по очереди кампании?")) return;
-        const synced = await backendApi.syncCampaignAgent(r.id);
-        if (!synced.synced) throw new Error(synced.message || "Агент не синхронизирован");
-        await backendApi.startDialer(r.id, 1, true);
-      } else {
-        await backendApi.pauseDialer(r.id);
+        setModal("resume_phone");
+        return;
       }
+      await backendApi.pauseDialer(r.id);
       await refreshWorkspace();
     } catch (e) { toast.error(e instanceof Error ? e.message : "Не удалось изменить состояние обзвона"); }
   }
-  function stop() {
-    if (
-      confirm(
-        "Остановить кампанию? Текущие разговоры завершатся. Для повторного запуска потребуется проверить настройки.",
-      )
-    ) {
-      if (isMobile(config(d, r))) {
-        void backendApi.pauseDialer(r.id).then(() => {
-          save("campaigns", { id: r.id, status: "Остановлена" });
-        }).catch(() => toast.error("Сервер не подтвердил остановку обзвона"));
-        return;
-      }
-      save("campaigns", { id: r.id, status: "Остановлена" });
-      if (useDB.getState().backendOnline) void backendApi.pauseDialer(r.id).catch(() => {});
+  function stopConfirmed() {
+    setModal(null);
+    if (isMobile(config(d, r))) {
+      void backendApi.pauseDialer(r.id).then(() => {
+        save("campaigns", { id: r.id, status: "Остановлена" });
+      }).catch(() => toast.error("Сервер не подтвердил остановку обзвона"));
+      return;
     }
+    save("campaigns", { id: r.id, status: "Остановлена" });
+    if (useDB.getState().backendOnline) void backendApi.pauseDialer(r.id).catch(() => {});
+  }
+  function stop() {
+    setModal("stop");
   }
   return (
     <div className={compact ? "campaign-actions" : "row"} role="group" aria-label={"Действия " + r.name}>
@@ -176,6 +217,23 @@ export function Actions({ r, compact = false }: { r: Row; compact?: boolean }) {
           </Secondary>
         </Panel>
       )}
+      <ConfirmModal
+        open={modal === "stop"}
+        title="Остановить кампанию?"
+        description="Текущие разговоры завершатся. Для повторного запуска потребуется проверить настройки."
+        confirmLabel="Остановить"
+        destructive
+        onConfirm={stopConfirmed}
+        onCancel={() => setModal(null)}
+      />
+      <ConfirmModal
+        open={modal === "resume_phone"}
+        title="Возобновить звонки с телефона?"
+        description="Возобновить реальные звонки с SIM телефона по очереди кампании?"
+        confirmLabel="Возобновить"
+        onConfirm={() => void resumePhoneConfirmed()}
+        onCancel={() => setModal(null)}
+      />
     </div>
   );
 }
@@ -326,7 +384,7 @@ export function Campaign() {
     if (testing) switchChannel(isVoiceParam ? 1 : 0);
   }, [testing, isVoiceParam]);
   if (!c) return <Empty />;
-  const draft = d.voice.drafts[id],
+  const draft = activeDraft(d, id),
     sample = draft || c;
   const edit = "/campaigns/new?edit=" + id;
   if (params.has("test"))
@@ -369,7 +427,7 @@ export function Campaign() {
         <div className="row">
           <StatusBadge value={r.status} />
           {r.activeVersion ? "Версия от " + fmt(version(d, r.activeVersion)!.created) : ""}
-          {d.voice.drafts[id] && " Есть черновик"}
+          {draft && " Есть черновик"}
         </div>
         <Actions r={r} />
       </div>
@@ -404,7 +462,18 @@ export function Campaign() {
             </B>
           </div>
           {draft && r.activeVersion && (
-            <p>Показана активная версия. Для теста и запуска будет использован черновик.</p>
+            <div className="line">
+              <p>Показана активная версия. Для теста и запуска будет использован черновик.</p>
+              <Secondary
+                on={() =>
+                  change((db) => {
+                    delete db.voice.drafts[id];
+                  }, "Черновик сброшен к активной версии")
+                }
+              >
+                Сбросить черновик
+              </Secondary>
+            </div>
           )}
         </article>
       </CampaignOverview>
@@ -429,19 +498,43 @@ export function Wizard() {
     id = p.get("edit") || "",
     i = Math.max(0, Math.min(6, Number(p.get("step")) || 0));
   const [c, put] = useState<CampaignConfig>(() =>
-    structuredClone(d.voice.drafts[id] || config(d, get(d.campaigns, id)) || template(true)),
+    structuredClone(activeDraft(d, id) || config(d, get(d.campaigns, id)) || template(true)),
   );
   const [saved, status] = useState<boolean | undefined>(),
     [list, select] = useState(""),
     [only, limit] = useState(false),
     [test, show] = useState(false);
+  const campaign = get(d.campaigns, c.id),
+    published = version(d, campaign.activeVersion);
+  const storedDraft = activeDraft(d, c.id);
+  const differsFromPublished = published ? !sameConfig(c, published.config) : true;
+  const hasSavedDraft = !!storedDraft;
+  const hasUnsavedLocal =
+    saved === false || (storedDraft ? !sameConfig(c, storedDraft) : published ? differsFromPublished : false);
   function persist() {
     put({ ...c });
+    if (published && sameConfig(c, published.config)) {
+      if (d.voice.drafts[c.id]) {
+        change((db) => {
+          delete db.voice.drafts[c.id];
+        });
+      }
+      status(undefined);
+      return;
+    }
     status(change((db) => draft(db, c)));
     if (!p.has("edit")) {
       p.set("edit", c.id);
       set(p, { replace: true });
     }
+  }
+  function discardDraft() {
+    if (!published) return;
+    put(structuredClone(published.config));
+    status(undefined);
+    change((db) => {
+      delete db.voice.drafts[c.id];
+    }, "Черновик сброшен к активной версии");
   }
   function edit(fn: (c: CampaignConfig) => void) {
     fn(c);
@@ -451,14 +544,13 @@ export function Wizard() {
     edit((c) => Object.assign(c, values));
   }
   function go(n: number) {
-    persist();
     p.set("step", String(n));
-    p.set("edit", c.id);
+    if (p.has("edit") || campaign.id || d.voice.drafts[c.id]) {
+      p.set("edit", c.id);
+    }
     set(p);
     window.scrollTo(0, 0);
   }
-  const campaign = get(d.campaigns, c.id),
-    published = version(d, campaign.activeVersion);
   const remoteProvider =
     c.telephonyProvider === "asterisk" || c.profile === "asterisk" ? "asterisk" : "voximplant_ru";
   const remote = useNumbers(
@@ -468,6 +560,7 @@ export function Wizard() {
   const [attempted, attempt] = useState(false);
   const [phoneReady, setPhoneReady] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [launchConfirmOpen, setLaunchConfirmOpen] = useState(false);
   const mobile = isMobile(c);
   const audience = eligible(d, c),
     profile = get(d.telephony, c.profile),
@@ -522,32 +615,37 @@ export function Wizard() {
       access: available(d, t, c.id) ? "Доступен" : "Исключён",
     }));
 
+  async function launchMobileConfirmed() {
+    setLaunchConfirmOpen(false);
+    if (errors.some(Boolean) || starting || !phoneReady) return;
+    setStarting(true);
+    try {
+      const line = await backendApi.mobile();
+      if (!line.ready) throw new Error(line.message);
+      const db = await publishMobileVersion((db) => {
+        const next = { ...c, parallel: 1, serverId: c.id, number: "", contacts: audience.map(t => t.id) };
+        draft(db, next);
+        publish(db, next);
+        get(db.campaigns, c.id).status = "На паузе";
+      });
+      if (!isMobile(config(db, get(db.campaigns, c.id)))) throw new Error("Сервер не подтвердил выбор телефона");
+      const sync = await backendApi.syncCampaignAgent(c.id);
+      if (!sync.synced) throw new Error(sync.message || "Агент не синхронизирован");
+      const started = await backendApi.startDialer(c.id, 1, true);
+      if (!started.enabled) throw new Error("Обзвон остался на паузе");
+      await refreshWorkspace();
+      nav("/telephony?campaign=" + c.id);
+      toast.success("Кампания запущена через телефон");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Не удалось запустить обзвон");
+    } finally { setStarting(false); }
+  }
+
   async function launch() {
     if (errors.some(Boolean)) return;
     if (mobile) {
       if (starting || !phoneReady) return;
-      if (!confirm(`Начать реальные звонки с SIM телефона? Контактов в списке — ${audience.length}. Звонки тарифицируются оператором и ElevenLabs.`)) return;
-      setStarting(true);
-      try {
-        const line = await backendApi.mobile();
-        if (!line.ready) throw new Error(line.message);
-        const db = await publishMobileVersion((db) => {
-          const next = { ...c, parallel: 1, serverId: c.id, number: "", contacts: audience.map(t => t.id) };
-          draft(db, next);
-          publish(db, next);
-          get(db.campaigns, c.id).status = "На паузе";
-        });
-        if (!isMobile(config(db, get(db.campaigns, c.id)))) throw new Error("Сервер не подтвердил выбор телефона");
-        const sync = await backendApi.syncCampaignAgent(c.id);
-        if (!sync.synced) throw new Error(sync.message || "Агент не синхронизирован");
-        const started = await backendApi.startDialer(c.id, 1, true);
-        if (!started.enabled) throw new Error("Обзвон остался на паузе");
-        await refreshWorkspace();
-        nav("/telephony?campaign=" + c.id);
-        toast.success("Кампания запущена через телефон");
-      } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Не удалось запустить обзвон");
-      } finally { setStarting(false); }
+      setLaunchConfirmOpen(true);
       return;
     }
     const ok = change((db) => {
@@ -574,14 +672,28 @@ export function Wizard() {
         <b>{c.name || "Без названия"}</b>
         <small role="status">
           {saved === false
-            ? "Есть несохранённые изменения повторите сохранение"
-            : saved || d.voice.drafts[c.id]
-              ? "Черновик сохранён"
-              : published
-                ? "Без изменений"
+            ? "Есть несохранённые изменения — повторите сохранение"
+            : published
+              ? differsFromPublished
+                ? hasSavedDraft && !hasUnsavedLocal
+                  ? "Черновик сохранён"
+                  : "Есть несохранённые изменения"
+                : "Без изменений"
+              : hasSavedDraft && !hasUnsavedLocal
+                ? "Черновик сохранён"
                 : "Новый черновик"}
         </small>
-        <Secondary on={persist}>Сохранить черновик</Secondary>
+        <div className="row">
+          {published && (hasSavedDraft || differsFromPublished) && (
+            <Secondary on={discardDraft}>Сбросить черновик</Secondary>
+          )}
+          <Secondary
+            disabled={published ? !differsFromPublished || (hasSavedDraft && !hasUnsavedLocal) : hasSavedDraft && !hasUnsavedLocal}
+            on={persist}
+          >
+            Сохранить черновик
+          </Secondary>
+        </div>
       </div>
       <div className="row draft-meta">
         <small>Агент {agent.name || "не выбран"}</small>
@@ -732,54 +844,81 @@ export function Wizard() {
                 onMobileReady={setPhoneReady}
                 patch={patch}
               />
-              <article>
-                <h2>Готовность к запуску</h2>
-                <p>Новая версия из черновика «{c.name}»</p>
-                <p>
-                  {agent.name || "Выберите агента"} {" "}
-                  {c.number || (!c.useVoximplant && profile.name) || "Номер не выбран"} {c.zone}
-                </p>
-                <p>
-                  {c.schedule ? fmt(c.schedule) : "После запуска"} с {c.start} до{" "}
-                  {c.end}
-                </p>
-                <div className="v-fields">
-                  {steps.map((step, j) => (
-                    <button
-                      type="button"
-                      className="info text-left"
-                      data-complete={complete(j)}
-                      key={step}
-                      onClick={() => go(j)}
-                    >
-                      <b>{step}</b>
-                      <small>
-                        {errors[j]
-                          ? "Нужно исправить"
-                          : complete(j)
-                            ? "Готово"
-                            : j === 5
-                              ? "Без инструментов"
-                              : "Не заполнено"}
-                      </small>
-                    </button>
-                  ))}
+              <article className="launch-readiness">
+                <div className="launch-readiness-head">
+                  <div>
+                    <h2>Готовность к запуску</h2>
+                    <p>
+                      {published && !differsFromPublished
+                        ? `Активная версия «${c.name}» (без изменений)`
+                        : `Новая версия из черновика «${c.name}»`}
+                    </p>
+                  </div>
+                  <div className="launch-meta-chips">
+                    <span>Агент: <b>{agent.name || "Не выбран"}</b></span>
+                    <span>Линия: <b>{c.number || (!c.useVoximplant && profile.name) || "Не выбрана"}</b></span>
+                    <span>
+                      Окно: <b>{c.start}–{c.end}</b> · {c.zone}
+                      {c.schedule ? ` · старт ${fmt(c.schedule)}` : " · сразу после запуска"}
+                    </span>
+                  </div>
                 </div>
-                <p>
-                  Выбрано {c.contacts.length}　Исключено {c.contacts.length - audience.length}　
-                  Доступно {audience.length}
-                </p>
-                <b>
-                  Новых звонков в очереди {" "}
-                  {
-                    audience.filter(
-                      (t) =>
-                        !d.voice.queue.some((q) => q.campaign === c.id && q.contact === t.id) &&
-                        !d.calls.some((a) => a.campaign === c.id && a.contact === t.id),
-                    ).length
-                  }
-                </b>
-                <small>
+                <div className="launch-checklist">
+                  {steps.map((step, j) => {
+                    const status = errors[j]
+                      ? "error"
+                      : complete(j)
+                        ? "done"
+                        : "muted";
+                    const statusLabel = errors[j]
+                      ? "Нужно исправить"
+                      : complete(j)
+                        ? "Готово"
+                        : j === 5
+                          ? "Без инструментов"
+                          : "Не заполнено";
+                    return (
+                      <button
+                        type="button"
+                        className="launch-step-item"
+                        data-complete={complete(j)}
+                        data-status={status}
+                        key={step}
+                        onClick={() => go(j)}
+                      >
+                        <b>{step}</b>
+                        <span className="launch-step-badge">{statusLabel}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="launch-stats">
+                  <div>
+                    <small>Выбрано</small>
+                    <b>{c.contacts.length}</b>
+                  </div>
+                  <div>
+                    <small>Исключено</small>
+                    <b>{c.contacts.length - audience.length}</b>
+                  </div>
+                  <div>
+                    <small>Доступно</small>
+                    <b>{audience.length}</b>
+                  </div>
+                  <div>
+                    <small>Новых в очереди</small>
+                    <b>
+                      {
+                        audience.filter(
+                          (t) =>
+                            !d.voice.queue.some((q) => q.campaign === c.id && q.contact === t.id) &&
+                            !d.calls.some((a) => a.campaign === c.id && a.contact === t.id),
+                        ).length
+                      }
+                    </b>
+                  </div>
+                </div>
+                <small className="launch-readiness-note">
                   Повторно не добавляем тех, кто уже в очереди или кому звонили в этой кампании. При
                   запуске сохранится новая версия настроек.
                 </small>
@@ -843,6 +982,14 @@ export function Wizard() {
           </div>
         </div>
       </div>
+      <ConfirmModal
+        open={launchConfirmOpen}
+        title="Начать реальные звонки?"
+        description={`Начать реальные звонки с SIM телефона? Контактов в списке — ${audience.length}. Звонки тарифицируются оператором и ElevenLabs.`}
+        confirmLabel="Запустить"
+        onConfirm={() => void launchMobileConfirmed()}
+        onCancel={() => setLaunchConfirmOpen(false)}
+      />
     </>
   );
 }

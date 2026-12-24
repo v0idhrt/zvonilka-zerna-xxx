@@ -537,6 +537,12 @@ export const backendApi = {
       cache: "no-store",
     });
   },
+  cancelCallback(campaignId: string, phone: string) {
+    return requestJson<{ ok: boolean; cancelled: boolean }>("/api/contacts/cancel-callback", {
+      method: "POST",
+      body: JSON.stringify({ campaign_id: campaignId, phone }),
+    });
+  },
   getHealth(): Promise<HealthStatus> {
     return requestJson<HealthStatus>("/api/health");
   },

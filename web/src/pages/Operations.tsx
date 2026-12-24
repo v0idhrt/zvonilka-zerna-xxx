@@ -6,7 +6,8 @@ import {choices,label} from '@/features/status'
 import {B,Link,Ref,Switch,useTab,useState,Panel,Empty,Info,Select} from '@/components/shared/common'
 import {Grid,type Cols} from '@/components/shared/Grid'
 import {Field,Avatar,Secondary} from '@/features/fields'
-import {useDB,change} from '@/stores/useDB'
+import {useDB,change,refreshWorkspace} from '@/stores/useDB'
+import {toast} from 'sonner'
 import {backendApi} from '@/services/backendApi'
 import {uid,date,get,fmt,fmtIfIsoDate,duration,transcript,outcomes,type Row,type DB} from '@/entities/model'
 import type {ResultRecord,SchemaField,Values,CampaignConfig} from '@/entities/voice'
@@ -58,23 +59,32 @@ function RecordDetails({r,editable=false,focus=''}:{focus?:string,r:ResultRecord
  return <div className="stack">{fields(c.schema.fields,copy.values)}
  {c.schema.groups.map(g=><div key={g.id} className="stack"><h3>{g.name}</h3>{copy.items.filter(i=>i.group===g.id).map((i,j)=><article key={i.item_id}><small>Строка {j+1}</small>{fields(g.fields,i.values,i.item_id)}</article>)}</div>)}
  {!!r.errors.length&&<p className="err">{r.errors.join(' ')}</p>}
- {editable&&<><Field label="Бизнес-этап" options={c.funnel} value={copy.stage} on={stage=>put({...copy,stage})}/>{r.next==='manager_review'&&<Field label="Что нужно уточнить (оставить на проверке)" value={reason} on={note}/>}
- {error&&<p className="err">{error}</p>}<B onClick={()=>{
- const partial=r.next==='manager_review'&&!!reason.trim()
- const bad=(fs:SchemaField[],values:Values)=>fs.some(f=>(!partial||values[f.id]!=null)&&invalid(f,values[f.id]))
- if(bad(c.schema.fields,copy.values)||copy.items.some(i=>bad(c.schema.groups.find(g=>g.id===i.group)!.fields,i.values)))return fail('Проверьте обязательные поля, типы и диапазоны')
- change(()=>{const audit:string[]=[]
- function compare(before:Values,after:Values,fields:SchemaField[],item=''){
- for(const f of fields)if((before[f.id]??null)!==(after[f.id]??null))audit.push((item?'Строка '+item+' ':'')+f.name+' '+String(before[f.id]??'—')+' → '+String(after[f.id]??'—'))
- }
- compare(r.values,copy.values,c.schema.fields)
- for(const i of copy.items)compare(r.items.find(a=>a.item_id===i.item_id)!.values,i.values,c.schema.groups.find(g=>g.id===i.group)!.fields,i.item_id)
- if(copy.stage!==r.stage)audit.push('Этап → '+c.funnel.find(f=>f.id===copy.stage)?.name)
- Object.assign(r,structuredClone(copy),{next:!partial&&r.next==='manager_review'?'complete':r.next,errors:partial?r.errors:[],history:[fmt(date())+(partial?' Уточнить: '+reason.trim()+' ':' Проверено ')+audit.join(', '),...r.history]})
- const call=get(d.calls,r.call);call.business=r.stage;call.next=r.next
- put(structuredClone(r));note('');fail('')
- },partial?'Оставлено на проверке':'Результат проверен')
- }}>{reason.trim()?'Сохранить для уточнения':'Сохранить проверку'}</B></>}
+ {editable&&(()=>{
+  const badValue=(fs:SchemaField[],values:Values)=>fs.some(f=>values[f.id]!=null&&invalid(f,values[f.id]))
+  const missingReq=(fs:SchemaField[],values:Values)=>fs.filter(f=>f.required&&values[f.id]==null).map(f=>f.name)
+  const missing=[...missingReq(c.schema.fields,copy.values),...copy.items.flatMap(i=>missingReq(c.schema.groups.find(g=>g.id===i.group)?.fields||[],i.values))]
+  const hasMissing=missing.length>0
+  return <><Field label="Бизнес-этап" options={c.funnel} value={copy.stage} on={stage=>put({...copy,stage})}/>{r.next==='manager_review'&&<Field label="Что нужно уточнить (оставить на проверке)" value={reason} on={note}/>}
+  {hasMissing&&!error&&<small className="launch-readiness-note">Часть полей не заполнена ({missing.join(', ')}) — доступно частичное сохранение.</small>}
+  {error&&<p className="err">{error}</p>}<B onClick={()=>{
+  if(badValue(c.schema.fields,copy.values)||copy.items.some(i=>badValue(c.schema.groups.find(g=>g.id===i.group)!.fields,i.values)))return fail('Проверьте формат, типы и диапазоны заполненных полей')
+  const partial=!!reason.trim()||hasMissing
+  const keepReview=!!reason.trim()||(hasMissing&&r.next==='manager_review'&&copy.stage===r.stage)
+  change(()=>{const audit:string[]=[]
+  function compare(before:Values,after:Values,fields:SchemaField[],item=''){
+  for(const f of fields)if((before[f.id]??null)!==(after[f.id]??null))audit.push((item?'Строка '+item+' ':'')+f.name+' '+String(before[f.id]??'—')+' → '+String(after[f.id]??'—'))
+  }
+  compare(r.values,copy.values,c.schema.fields)
+  for(const i of copy.items)compare(r.items.find(a=>a.item_id===i.item_id)!.values,i.values,c.schema.groups.find(g=>g.id===i.group)!.fields,i.item_id)
+  if(copy.stage!==r.stage)audit.push('Этап → '+c.funnel.find(f=>f.id===copy.stage)?.name)
+  const nextStatus=keepReview?'manager_review':(r.next==='manager_review'?'complete':r.next)
+  const labelAudit=reason.trim()?' Уточнить: '+reason.trim()+' ':partial?' Частично сохранено ':' Проверено '
+  Object.assign(r,structuredClone(copy),{next:nextStatus,errors:keepReview?missing.map(m=>'Не заполнено: '+m):[],history:[fmt(date())+labelAudit+audit.join(', '),...r.history]})
+  const call=get(d.calls,r.call);call.business=r.stage;call.next=r.next
+  put(structuredClone(r));note('');fail('')
+  },reason.trim()?'Оставлено на проверке':partial?'Сохранено частично':'Результат проверен')
+  }}>{reason.trim()?'Сохранить для уточнения':hasMissing?'Сохранить частично':'Сохранить проверку'}</B></>
+ })()}
  {r.history.map((s,i)=><small key={i}>{s}</small>)}</div>
 }
 function processing(d:DB,a:Row){
@@ -210,7 +220,7 @@ export function Results(){
  <b>{t.name}</b><small>{t.phone}</small><span>{label(a.next)}{q&&' '+fmt(q.due)}</span>
  </button>
  })}</div></section>)}</div></>}
- {r&&<Panel side title={contact(d,r.contact).name} close={()=>{highlight('');select('')}}><Link className="ref" to={link(r.call)}>Открыть разговор и источники <ArrowUpRight className="inline-icon" size={16}/></Link><Info data={{Соединение:label(axes(d,get(d.calls,r.call)).technical),Этап:schema(d,r).funnel.find(f=>f.id===r.stage)?.name||"—",Далее:label(r.next),Отказ:label(r.decision)}}/><RecordDetails key={r.id} focus={focus} r={r} editable/><h3>История звонков</h3>{d.calls.filter(a=>a.campaign===id&&a.contact===r.contact).map(a=><Ref k="calls" key={a.id} id={a.id} label={fmt(a.created)+' '+a.status}/>)}</Panel>}</div>
+ {r&&(()=>{const rt=contact(d,r.contact),rq=d.voice.queue.find(q=>q.contact===r.contact&&q.campaign===id),hasScheduled=!!rq||['retry','callback_evening','schedule_date'].includes(r.next);return <Panel side title={rt.name} close={()=>{highlight('');select('')}}><Link className="ref" to={link(r.call)}>Открыть разговор и источники <ArrowUpRight className="inline-icon" size={16}/></Link><Info data={{Соединение:label(axes(d,get(d.calls,r.call)).technical),Этап:schema(d,r).funnel.find(f=>f.id===r.stage)?.name||"—",Далее:label(r.next)+(rq?' '+fmt(rq.due):''),Отказ:label(r.decision)}}/>{hasScheduled&&<Secondary on={()=>{const msg=r.next==='retry'||rq?.type==='Повтор'?'Повтор отменён':'Перезвон отменён';if(backendOnline&&rt.phone){void backendApi.cancelCallback(id,rt.phone).then(()=>refreshWorkspace()).then(()=>toast.success(msg)).catch(()=>toast.error('Не удалось отменить перезвон'))}else{change(db=>{db.voice.queue=db.voice.queue.filter(q=>!(q.contact===r.contact&&q.campaign===id));const rec=db.voice.results.find(x=>x.id===r.id);if(rec)rec.next='complete'},msg)}}}>{r.next==='retry'||rq?.type==='Повтор'?'Отменить повтор':'Отменить перезвон'}</Secondary>}<RecordDetails key={r.id} focus={focus} r={r} editable/><h3>История звонков</h3>{d.calls.filter(a=>a.campaign===id&&a.contact===r.contact).map(a=><Ref k="calls" key={a.id} id={a.id} label={fmt(a.created)+' '+a.status}/>)}</Panel>})()}</div>
 }
 function axes(d:DB,a:Row){
  const x=d.voice.attempts[a.id],c=version(d,a.version)?.config||config(d,get(d.campaigns,a.campaign))
@@ -229,7 +239,7 @@ export function Journal(){
  return <Grid hidden={['Обработка','Телефон','Кампания','Агент','Этап','Отказ']} filterCount={Object.values(f).filter(Boolean).length} resetFilters={()=>put({id:''})} emptyHint="Звонков пока нет. Выберите другую кампанию или проверьте очередь." rows={rows.filter(a=>(!f.from||a.created>=f.from)&&(!f.to||a.created.slice(0,10)<=f.to)&&Object.keys(options).every(k=>!f[k]||f[k]===a[k]))} tools={<>{['from','to'].map((k,i)=><Field key={k} type="date" label={i?'По':'С'} value={f[k]} on={v=>put({...f,[k]:v})}/>)}{Object.entries(options).map(([k,[label,opts]])=><Select key={k} label={label} opts={['decision','technical'].includes(k)?choices(opts as string[]):opts} v={f[k]} on={v=>put({...f,[k]:v})}/>)}</>} cols={{...(mobile?{...contactCol,...statusCol,...dateCol}:{...dateCol,...contactCol,...statusCol}),Обработка:[a=>processing(d,a),a=>processing(d,a)],Телефон:'phone',Кампания:[a=><Ref k="campaigns" id={a.campaign}/>,a=>get(d.campaigns,a.campaign).name],Агент:[a=><Avatar agent={version(d,a.version)?.agent||get(d.agents,a.agent)}/>,a=>get(d.agents,a.agent).name],Длительность:[a=>duration(+a.duration),a=>+a.duration],Этап:'business',Далее:[a=>label(a.next),a=>label(a.next)],Отказ:[a=>label(a.decision),a=>label(a.decision)]}}/>
 }
 export function Call(){
- const d=useDB(s=>s.d),{id=''}=useParams(),a=get(d.calls,id),x=d.voice.attempts[id],v=version(d,a.version),r=d.voice.results.find(y=>y.call===id),q=d.voice.queue.find(q=>q.previous===id),ax=axes(d,a)
+ const d=useDB(s=>s.d),backendOnline=useDB(s=>s.backendOnline),{id=''}=useParams(),a=get(d.calls,id),x=d.voice.attempts[id],v=version(d,a.version),r=d.voice.results.find(y=>y.call===id),q=d.voice.queue.find(q=>q.previous===id||(q.contact===a.contact&&q.campaign===a.campaign)),ax=axes(d,a)
  const audio=useRef<HTMLAudioElement>(null)
  const [failed,setFailed]=useState(false)
  const recorded=!!a.recordingUrl&&!failed
@@ -245,7 +255,7 @@ export function Call(){
  useEffect(()=>{if(!play)return;if(time>=+a.duration){start(false);seek(0);return}const text=messages.filter(m=>+m.time===time).map(m=>m.text).join('. ');if(text&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(text);u.lang='ru-RU';speechSynthesis.speak(u)}},[time,play])
  useEffect(()=>{function locate(){if(location.hash){const target=location.hash.slice(1);const message=messages.find(m=>'source-'+m.source===target&&m.speaker==='Контакт');if(message){seek(+message.time);if(recorded)seekAudio(+message.time)}document.getElementById(target)?.scrollIntoView({block:'center'})}}locate();window.addEventListener('hashchange',locate);return ()=>{window.removeEventListener('hashchange',locate);window.speechSynthesis?.cancel()}},[id])
  if(!a.id)return <Empty/>
- return <><article>{a.live&&a.voximplant_call_id&&<Hangup key={a.id} id={a.voximplant_call_id}/>}<Info data={{Контакт:<Ref k="contacts" id={a.contact}/>,Кампания:<Ref k="campaigns" id={a.campaign}/>,Агент:<Avatar agent={v?.agent||get(d.agents,a.agent)}/>,Время:fmt(a.created),Длительность:duration(+a.duration),Соединение:label(ax.technical),Этап:ax.business,Далее:label(ax.next),Отказ:label(ax.decision),Причина:pending?'—':d.voice.refusals.find(f=>f.call===id)?.reason||a.reason||'—',Перезвон:q?fmt(q.due):'—',Постобработка:processing(d,a)}}/></article>
+ return <><article>{a.live&&a.voximplant_call_id&&<Hangup key={a.id} id={a.voximplant_call_id}/>}<Info data={{Контакт:<Ref k="contacts" id={a.contact}/>,Кампания:<Ref k="campaigns" id={a.campaign}/>,Агент:<Avatar agent={v?.agent||get(d.agents,a.agent)}/>,Время:fmt(a.created),Длительность:duration(+a.duration),Соединение:label(ax.technical),Этап:ax.business,Далее:label(ax.next),Отказ:label(ax.decision),Причина:pending?'—':d.voice.refusals.find(f=>f.call===id)?.reason||a.reason||'—',Перезвон:q?fmt(q.due):'—',Постобработка:processing(d,a)}}/>{q&&<div className="row"><Secondary on={()=>{const phone=contact(d,a.contact).phone,msg=q.type==='Повтор'?'Повтор отменён':'Перезвон отменён';if(backendOnline&&phone){void backendApi.cancelCallback(a.campaign,phone).then(()=>refreshWorkspace()).then(()=>toast.success(msg)).catch(()=>toast.error('Не удалось отменить перезвон'))}else{change(db=>{db.voice.queue=db.voice.queue.filter(item=>item.id!==q.id)},msg)}}}>{q.type==='Повтор'?'Отменить повтор':'Отменить перезвон'}</Secondary></div>}</article>
  <div className="two"><article><h2>Транскрипция</h2>{recorded?<audio ref={audio} controls preload="metadata" src={a.recordingUrl} onLoadedMetadata={e=>{e.currentTarget.currentTime=time}} onError={()=>setFailed(true)}/>:<p>Оригинальная запись недоступна системное озвучивание текста</p>}
  {!recorded&&!!messages.length&&<div className="row"><Secondary on={()=>{window.speechSynthesis?.cancel();start(!play)}}>{play?'Пауза':'Воспроизвести'}</Secondary><input type="range" min={0} max={+a.duration} value={time} onChange={e=>{window.speechSynthesis?.cancel();seek(+e.target.value)}}/>{duration(time)}</div>}
  {messages.map((m,i)=><button id={m.speaker==='Контакт'?'source-'+m.source:undefined} key={i} className="info text-left" onClick={()=>{window.speechSynthesis?.cancel();seek(+m.time);if(recorded)seekAudio(+m.time,true);else start(true)}}><small>{duration(+m.time)} {m.speaker}</small><p>{m.text}</p></button>)}</article>

@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { uid, type Row, owners } from "@/entities/model";
 import { current, commit } from "@/stores/useDB";
 import { update } from "@/services/data";
-import { Upload } from "@/components/ui/icons";
+import { FilePicker } from "@/components/shared/FilePicker";
 export function Import({ on }: { on?: (ids: string[]) => void }) {
   async function load(f: File) {
     try {
@@ -58,21 +58,12 @@ export function Import({ on }: { on?: (ids: string[]) => void }) {
     }
   }
   return (
-    <label
-      className="upload"
+    <FilePicker
+      variant="button"
+      label="Импорт CSV / XLSX"
       title="Название, ИНН, Регион, Контакт, Телефон, Согласие (Да/Нет)"
-    >
-      <Upload size={16} />
-      Импорт CSV / XLSX
-      <input
-        hidden
-        type="file"
-        accept=".csv,.xlsx"
-        onChange={(e) => {
-          if (e.target.files?.[0]) load(e.target.files[0]);
-          e.target.value = "";
-        }}
-      />
-    </label>
+      accept=".csv,.xlsx"
+      onFile={load}
+    />
   );
 }
