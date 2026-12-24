@@ -67,6 +67,7 @@ async def test_dynamic_zero_code_update_compilation_and_elevenlabs_sync(
         "search_knowledge_base",
         "upsert_offer_item",
         "send_followup_message",
+        "schedule_callback",
         "check_market_quotations",
         "reserve_elevator_slot",
     }

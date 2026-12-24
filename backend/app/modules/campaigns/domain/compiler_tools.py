@@ -144,9 +144,45 @@ def _build_followup_tool(campaign: CampaignConfig, base_url: str) -> dict[str, A
         name="send_followup_message",
         description=(
             "Отправить (или поставить в очередь отправки) сообщение поставщику в Telegram, WhatsApp или на Email. "
-            "Вызывай после уточнения канала и контакта. Если статус QUEUED — скажи, что записал контакт и направим сообщение."
+            "Вызывай после уточнения канала и контакта. Если статус QUEUED — скажи, что контакт записали и направим сообщение."
         ),
         parameters_schema=followup_schema,
+        campaign_id=campaign.id,
+        public_webhook_base_url=base_url,
+        expects_response=True,
+    )
+
+
+def _build_schedule_callback_tool(campaign: CampaignConfig, base_url: str) -> dict[str, Any]:
+    callback_schema: dict[str, Any] = {
+        "type": "object",
+        "properties": {
+            "callback_at": {
+                "type": "string",
+                "description": (
+                    "Дата и время перезвона (например, «завтра в 15:00», «сегодня в 18:30», "
+                    "«15 августа», «через месяц» или ISO 8601)"
+                ),
+            },
+            "callback_crop": {
+                "type": "string",
+                "description": "Культура, по которой договорились перезвонить (если обсуждали)",
+            },
+            "reason": {
+                "type": "string",
+                "description": "Краткая причина переноса разговора",
+            },
+        },
+        "required": ["callback_at"],
+    }
+    return _format_tool_spec(
+        name="schedule_callback",
+        description=(
+            "Сохранить договорённость о перезвоне на конкретную дату или время, когда собеседник просит "
+            "перезвонить ему (например, «завтра в 15:00», «сегодня вечером», «15 августа», «через месяц»). "
+            "НЕ вызывай, если собеседник сам говорит, что перезвонит."
+        ),
+        parameters_schema=callback_schema,
         campaign_id=campaign.id,
         public_webhook_base_url=base_url,
         expects_response=True,
@@ -177,5 +213,6 @@ def compile_elevenlabs_tools(
     if upsert_tool is not None:
         tools.append(upsert_tool)
     tools.append(_build_followup_tool(campaign, base_url))
+    tools.append(_build_schedule_callback_tool(campaign, base_url))
     tools.extend(_build_external_action_tools(campaign, base_url))
     return tools

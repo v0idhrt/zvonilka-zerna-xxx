@@ -30,8 +30,18 @@ class DialogKBConfig(BaseModel):
     role: str
     goal: str
     first_message: str
+    agent_gender: Literal["male", "female"] | None = None
     voice_id: str | None = None
     tts_speed: float | None = None
+    tts_stability: float | None = None
+    tts_similarity_boost: float | None = None
+    filter_preset: str | None = None
+    audio_distance: float | None = None
+    room_reverb: str | None = None
+    bg_sound: str | None = None
+    bg_volume: float | None = None
+    bg_noise_id: str | None = None
+    gain_db: float | None = None
     messaging_profile_id: str | None = None
     script_guidelines: list[str] = Field(default_factory=list)
     objection_handlers: dict[str, str] = Field(default_factory=dict)

@@ -257,3 +257,43 @@ def test_mobile_gain_is_applied_to_speech_only() -> None:
         )["conversation_config"]
         assert config["tts"].get("gain_db") == (9 if profile == "asterisk_mobile" else None)
         assert config["conversation"]["background_sound"]["volume"] == 0.06
+
+
+def test_per_campaign_phone_acoustic_overrides_and_normal_turn_eagerness() -> None:
+    campaign = build_agro_procurement_campaign()
+    campaign.delivery.provider = "voximplant_ru"
+    campaign.dialog_kb.voice_id = "A33YfLcHpQ1Azi0qaIo4"
+    campaign.dialog_kb.tts_speed = 1.02
+    campaign.dialog_kb.tts_stability = 0.42
+    campaign.dialog_kb.tts_similarity_boost = 0.70
+    campaign.dialog_kb.filter_preset = "low_quality_phone"
+    campaign.dialog_kb.audio_distance = 0.10
+    campaign.dialog_kb.room_reverb = "none"
+    campaign.dialog_kb.bg_sound = "office2"
+    campaign.dialog_kb.bg_volume = 0.08
+    campaign.dialog_kb.gain_db = 4.0
+
+    cc = build_elevenlabs_agent_payload(
+        campaign, "prompt", [], "A33YfLcHpQ1Azi0qaIo4", "gemini-2.0-flash",
+    )["conversation_config"]
+    tts = cc["tts"]
+    assert tts["voice_id"] == "A33YfLcHpQ1Azi0qaIo4"
+    assert tts["speed"] == 1.02
+    assert tts["stability"] == 0.42
+    assert tts["similarity_boost"] == 0.70
+    assert tts["gain_db"] == 4.0
+    assert tts["audio_effects"] == {
+        "filter_preset_id": "low_quality_phone",
+        "environment_id": None,
+        "distance": 0.10,
+        "send_level": 0.0,
+        "background_noise_id": None,
+        "pan": 0.0,
+    }
+    assert cc["conversation"]["background_sound"] == {
+        "source_type": "preset",
+        "source_id": "office2",
+        "volume": 0.08,
+        "crossfade_loop": True,
+    }
+    assert cc["turn"]["turn_eagerness"] == "normal"

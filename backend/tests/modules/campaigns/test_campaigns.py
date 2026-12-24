@@ -12,11 +12,13 @@ from fastapi import FastAPI
 from app.kernel.events import CampaignDeleted, EventBus
 from app.kernel.json_store import JsonStore
 from app.modules.campaigns.public import (
+    AGRO_ANNA_CAMPAIGN_ID,
     CampaignConfig,
     CampaignRepository,
     CampaignsService,
     SyncAgentResponse,
     build_agro_procurement_campaign,
+    build_anna_agro_procurement_campaign,
     build_asr_keywords,
     compile_elevenlabs_tools,
     compile_system_prompt,
@@ -116,6 +118,7 @@ def test_compiler_prompt_tools_and_helpers() -> None:
     assert "`kb-agro-prices`" in prompt
     assert "`check_market_quotations`" in prompt
     assert "`reserve_elevator_slot`" in prompt
+    assert "schedule_callback" in prompt
     assert "## ВОРОНКА" in prompt
 
     tools = compile_elevenlabs_tools(campaign)
@@ -124,6 +127,7 @@ def test_compiler_prompt_tools_and_helpers() -> None:
         "search_knowledge_base",
         "upsert_offer_item",
         "send_followup_message",
+        "schedule_callback",
         "check_market_quotations",
         "reserve_elevator_slot",
     ]
@@ -131,6 +135,10 @@ def test_compiler_prompt_tools_and_helpers() -> None:
     by_name = {t["name"]: t for t in tools}
     assert by_name["upsert_offer_item"]["expects_response"] is False
     assert by_name["send_followup_message"]["expects_response"] is True
+    assert by_name["schedule_callback"]["expects_response"] is True
+    callback_schema = by_name["schedule_callback"]["parameters"]
+    assert callback_schema["required"] == ["callback_at"]
+    assert {"callback_at", "callback_crop", "reason"} <= set(callback_schema["properties"])
     upsert_schema = by_name["upsert_offer_item"]["parameters"]
     assert "crop" in upsert_schema["properties"]
     assert "price_status" in upsert_schema["properties"]
@@ -261,3 +269,20 @@ async def test_service_bind_ports_and_missing_sync_port(tmp_path: Path) -> None:
     with pytest.raises(Exception) as exc_info:
         await unbound.sync_agent("agro-procurement-default")
     assert getattr(exc_info.value, "status_code", None) == 503
+
+
+def test_anna_agro_profile_feminine_prompt_and_flexible_rules() -> None:
+    anna = build_anna_agro_procurement_campaign()
+    assert anna.id == AGRO_ANNA_CAMPAIGN_ID and anna.dialog_kb.agent_name == "Анна"
+    assert anna.dialog_kb.agent_gender == "female" and anna.dialog_kb.voice_id == "A33YfLcHpQ1Azi0qaIo4"
+    assert anna.dialog_kb.filter_preset == "low_quality_phone" and anna.dialog_kb.bg_sound == "office2"
+    assert anna.dialog_kb.tts_speed == pytest.approx(0.90) and anna.dialog_kb.tts_stability == pytest.approx(0.45)
+    prompt_anna = compile_system_prompt(anna)
+    for feminine in ("поняла", "записала", "услышала", "самой", "перезвонила"):
+        assert feminine in prompt_anna
+    for masculine_leak in ("понял ", "записал ", "самому", "Александр"):
+        assert masculine_leak not in prompt_anna
+    for builder in (build_agro_procurement_campaign, build_anna_agro_procurement_campaign):
+        p = compile_system_prompt(builder())
+        for marker in ("1→2→3", "машина-две", "по ГОСТу", "ВСТРЕЧНЫЕ", "ШУТКИ", "УЛИЦА ≠ СТАНИЦА", "schedule_callback"):
+            assert marker in p
